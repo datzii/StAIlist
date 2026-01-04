@@ -10,8 +10,9 @@ An AI-powered virtual wardrobe application that uses Google's Gemini 3 to classi
 ## ✨ Features
 
 - **AI-Powered Classification**: Uses Gemini 3 to analyze clothing images and extract details like type, color, material, and season
+- **Avatar Processing**: AI-powered avatar image processing with background removal and straightening
 - **Digital Wardrobe Management**: Store and organize your clothing items in a cloud database
-- **RESTful API**: FastAPI backend providing clean endpoints for classification and data management
+- **RESTful API**: FastAPI backend providing clean endpoints for classification, avatar processing, and data management
 - **Cloud-Native Architecture**: Deployed on Google Cloud Run with Supabase and Google Cloud Storage
 - **Mobile-First Design**: Responsive web interface optimized for mobile devices
 
@@ -97,7 +98,7 @@ The API will be available at `http://localhost:8000`
 - Returns service health status
 
 ### Classify Clothing Item
-- **POST** `/classify_clothing_item`
+- **POST** `/add_clothing_item`
 - **Body**:
   ```json
   {
@@ -110,9 +111,28 @@ The API will be available at `http://localhost:8000`
 
 **Example using curl:**
 ```bash
-curl -X POST http://127.0.0.1:8000/classify_clothing_item \
+curl -X POST http://127.0.0.1:8000/add_clothing_item \
   -H "Content-Type: application/json" \
   -d '{"user_id":"00000000-0000-0000-0000-000000000000","image_path":"/tmp/item.png"}'
+```
+
+### Add Avatar
+- **POST** `/add_avatar`
+- **Body**:
+  ```json
+  {
+    "user_id": "00000000-0000-0000-0000-000000000000",
+    "image_path": "/absolute/or/relative/path/to/avatar.png"
+  }
+  ```
+
+- **Response**: Confirmation of avatar processing and upload
+
+**Example using curl:**
+```bash
+curl -X POST http://127.0.0.1:8000/add_avatar \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":"00000000-0000-0000-0000-000000000000","image_path":"/tmp/avatar.png"}'
 ```
 
 ## 🗂️ Project Structure
@@ -131,7 +151,8 @@ AI-Wardrobe/
 │       ├── services/
 │       │   ├── database_service.py # Supabase integration
 │       │   └── ai_services/
-│       │       └── add_clothes_service.py # AI classification service
+│       │       ├── add_clothes_service.py # AI clothing classification service
+│       │       └── add_avatar_service.py  # AI avatar processing service
 │       └── db/
 ├── docs/                          # Documentation and diagrams
 ├── images/                        # Project images and assets
