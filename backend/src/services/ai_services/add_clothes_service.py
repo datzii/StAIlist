@@ -81,8 +81,6 @@ class ClassifyClothingItemService:
             data_uri = ai_message.content[1]['image_url']['url']
         if not isinstance(data_uri, str):
             raise ValueError("data_uri is not a string")
-        with open("debug_data_uri.txt", "w") as f:
-            f.write(data_uri)
 
         uri_to_image(data_uri, self.image_path)
 
