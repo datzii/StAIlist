@@ -1,103 +1,177 @@
-# AI-Wardrobe — Backend
+# AI-Wardrobe
 
-Lightweight backend API for the AI-Wardrobe project. Provides an endpoint to classify clothing items from images using a GenAI model and persists results to Supabase.
+[![Gemini 3 Hackathon](https://img.shields.io/badge/Gemini%203-Hackathon-blue)](https://ai.google.dev/competition/gemini3)
+[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.128.0-green.svg)](https://fastapi.tiangolo.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-2.27.0-orange.svg)](https://supabase.com/)
 
-## Repository layout
+An AI-powered virtual wardrobe application that uses Google's Gemini 3 to classify clothing items from images. Built for the Gemini 3 Hackathon, this app allows users to upload photos of their clothes, get AI-powered categorization, and manage their digital wardrobe.
 
-- `backend/src/main.py` — FastAPI app and entrypoint
-- `backend/src/common/config.py` — environment-backed config values
-- `backend/src/common/utils.py` — helper utilities (e.g., image -> data URI)
-- `backend/src/models/` — Pydantic models (`clothing_item.py`, `api.py`)
-- `backend/src/services/` — service layer (AI + database)
+## ✨ Features
 
-## Requirements
+- **AI-Powered Classification**: Uses Gemini 3 to analyze clothing images and extract details like type, color, material, and season
+- **Digital Wardrobe Management**: Store and organize your clothing items in a cloud database
+- **RESTful API**: FastAPI backend providing clean endpoints for classification and data management
+- **Cloud-Native Architecture**: Deployed on Google Cloud Run with Supabase and Google Cloud Storage
+- **Mobile-First Design**: Responsive web interface optimized for mobile devices
 
-- Python 3.10+
-- See `requirements.txt` for exact packages used (FastAPI, uvicorn, supabase, langchain, etc.)
+## 🏗️ Architecture
 
-Install dependencies:
-
-```bash
-python -m pip install -r requirements.txt
+```
+Vercel (UI)
+   ↓
+Cloud Run (FastAPI Backend)
+   ↓
+Gemini 3 API
+   ↓
+Supabase (Postgres Database)
+   ↓
+Google Cloud Storage (Images)
 ```
 
-## Environment
+## 🛠️ Tech Stack
 
-The service reads runtime secrets from environment variables. Set these before running the app:
+### Backend
+- **Python 3.10+**
+- **FastAPI** - Modern, fast web framework for building APIs
+- **LangChain + Google Generative AI** - For AI-powered clothing classification
+- **Supabase** - Backend-as-a-Service for database and authentication
+- **Uvicorn** - ASGI server for FastAPI
 
-- `GOOGLE_API_KEY` — API key for Google generative models (required for `ChatGoogleGenerativeAI`)
-- `SUPABASE_URL` — Supabase project URL (defaults are present in `backend/src/common/config.py`)
-- `SUPABASE_SERVICE_KEY` — Supabase service role key (sensitive; prefer using env var)
+### Frontend
+- **Next.js** - React framework for the web interface
+- **Vercel** - Platform for frontend deployment
 
-Example (Linux/macOS):
+### Infrastructure
+- **Google Cloud Run** - Serverless container platform
+- **Google Cloud Storage** - Object storage for images
+- **Supabase** - Database and real-time subscriptions
 
-```bash
-export GOOGLE_API_KEY="your-google-api-key"
-export SUPABASE_URL="https://your-project.supabase.co"
-export SUPABASE_SERVICE_KEY="your-service-key"
-```
+## 🚀 Quick Start
 
-Note: `backend/src/common/config.py` provides fallback default values for `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` for local development, but storing service keys in code is insecure—replace defaults with environment variables for any real deployment.
+### Prerequisites
 
-## Run the API
+- Python 3.10 or higher
+- Google Cloud account with Gemini API access
+- Supabase project
 
-Recommended (from repository root):
+### Installation
 
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/your-username/ai-wardrobe.git
+   cd ai-wardrobe
+   ```
+
+2. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Set up environment variables**
+   ```bash
+   export GOOGLE_API_KEY="your-google-api-key"
+   export SUPABASE_URL="https://your-project.supabase.co"
+   export SUPABASE_SERVICE_KEY="your-service-key"
+   ```
+
+### Running the Backend
+
+From the repository root:
 ```bash
 cd backend/src
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Or run directly:
-
 ```bash
 python main.py
 ```
 
-If you prefer to run from repo root without changing directory, make sure `backend/src` is on `PYTHONPATH`:
+The API will be available at `http://localhost:8000`
 
-```bash
-PYTHONPATH=backend/src uvicorn main:app --reload
-```
+## 📖 API Documentation
 
-## API
+### Health Check
+- **GET** `/`
+- Returns service health status
 
-Healthcheck
+### Classify Clothing Item
+- **POST** `/classify_clothing_item`
+- **Body**:
+  ```json
+  {
+    "user_id": "00000000-0000-0000-0000-000000000000",
+    "image_path": "/absolute/or/relative/path/to/image.png"
+  }
+  ```
 
-- GET `/` — returns service health
+- **Response**: `ClothingItem` object with classification details
 
-Classify clothing item
-
-- POST `/classify_clothing_item`
-- Body (JSON):
-
-```json
-{
-  "user_id": "00000000-0000-0000-0000-000000000000",
-  "image_path": "/absolute/or/relative/path/to/image.png"
-}
-```
-
-Example using `curl`:
-
+**Example using curl:**
 ```bash
 curl -X POST http://127.0.0.1:8000/classify_clothing_item \
   -H "Content-Type: application/json" \
   -d '{"user_id":"00000000-0000-0000-0000-000000000000","image_path":"/tmp/item.png"}'
 ```
 
-Response: the endpoint returns a Pydantic `ClothingItem` object (see `backend/src/models/clothing_item.py`) containing type, color, material, season, AI attributes, and metadata (`id`, `user_id`, `image_url`).
+## 🗂️ Project Structure
 
-## Database
+```
+AI-Wardrobe/
+├── backend/
+│   └── src/
+│       ├── main.py                 # FastAPI application
+│       ├── common/
+│       │   ├── config.py          # Configuration management
+│       │   └── utils.py           # Utility functions
+│       ├── models/
+│       │   ├── api.py             # API request/response models
+│       │   └── clothing_item.py   # Clothing item data model
+│       ├── services/
+│       │   ├── database_service.py # Supabase integration
+│       │   └── ai_services/
+│       │       └── add_clothes_service.py # AI classification service
+│       └── db/
+├── docs/                          # Documentation and diagrams
+├── images/                        # Project images and assets
+├── requirements.txt               # Python dependencies
+└── README.md
+```
 
-The project uses Supabase via `supabase-py`. The service expects a table named `clothing_items` and inserts classified items via `backend/src/services/database_service.py`.
+## 🚀 Deployment
 
-Ensure your table schema can accept the JSON structure produced by the model (see `ClothingItem` model in `backend/src/models/clothing_item.py`).
+For deployment instructions, see [docs/deployment steps.md](docs/deployment%20steps.md) and [docs/final_architecture_deplyments.md](docs/final_architecture_deplyments.md).
 
-## Notes and caveats
+### Key Deployment Components:
+- **Frontend**: Deployed on Vercel
+- **Backend**: Containerized and deployed on Google Cloud Run
+- **Database**: Supabase (PostgreSQL)
+- **Storage**: Google Cloud Storage for images
 
-- The code uses `langchain` and `ChatGoogleGenerativeAI` to call a Google generative model; ensure `GOOGLE_API_KEY` is valid and the project has access to the required model.
-- `backend/src/common/config.py` currently contains a literal fallback for `SUPABASE_SERVICE_KEY`. Replace this with a proper secret-management strategy before sharing or deploying the code.
+## 🔒 Security Notes
+
+- Never commit API keys or service keys to version control
+- Use environment variables for all sensitive configuration
+- The `backend/src/common/config.py` file contains fallback defaults for development - replace with proper secrets management for production
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- Built for the [Gemini 3 Hackathon](https://ai.google.dev/competition/gemini3)
+- Powered by Google's Gemini 3 AI model
+- Thanks to the FastAPI and Supabase communities
 - Image handling: `common.utils.image_to_data_uri` is used to embed images for the LLM. Ensure images exist at the provided `image_path` and are readable by the service.
 
 ## Next steps / development ideas
