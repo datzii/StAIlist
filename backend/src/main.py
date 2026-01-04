@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from models.api import APIAddAvatar, APIClassifyClothingItem
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
+from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
 
 app = FastAPI(
@@ -31,7 +32,12 @@ async def classify_clothing_item(payload: APIClassifyClothingItem):
 @app.post("/add_avatar")
 async def add_avatar(payload: APIAddAvatar):
 
-    return {"message": "Not implemented yet"}
+    service = AddAvatarService(
+        user_id=payload.user_id,
+        image_path=payload.image_path
+    )
+
+    return service.add_avatar()
 
 
 if __name__ == "__main__":

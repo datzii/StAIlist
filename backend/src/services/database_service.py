@@ -1,8 +1,9 @@
 import os
-from pathlib import Path
 import uuid
+from pathlib import Path
+
+from common.config import IMAGE_BUCKET, SUPABASE_SERVICE_KEY, SUPABASE_URL
 from supabase import create_client
-from common.config import SUPABASE_SERVICE_KEY, SUPABASE_URL, IMAGE_BUCKET
 
 
 class DataBaseService:
@@ -17,6 +18,13 @@ class DataBaseService:
         response = self.supabase.table("clothing_items").insert(
             data.model_dump(mode="json")
         ).execute()
+        
+        print(response)
+
+    def update_avatar(self, user_id: str, avatar_url: str):
+        response = self.supabase.table("profiles").update(
+            {"avatar_url": avatar_url}
+        ).eq("id", user_id).execute()
 
         print(response)
 

@@ -3,6 +3,7 @@
         "./backend",
         "./backend/src",
         "./backend/src",
+        "./backend/src",
         "./backend/src"
     ]
 }

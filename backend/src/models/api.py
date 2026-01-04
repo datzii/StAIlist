@@ -7,4 +7,4 @@ class APIClassifyClothingItem(BaseModel):
 
 class APIAddAvatar(BaseModel):
     user_id: UUID
-    avatar_image_path: str
+    image_path: str
