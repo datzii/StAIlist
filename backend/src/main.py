@@ -1,0 +1,39 @@
+from fastapi import FastAPI
+from models.api import APIClassifyClothingItem
+from services.ai_services.classify_item_service import ClassifyClothingItemService
+import uvicorn
+
+app = FastAPI(
+    title="AI-Wardrobe backend API",
+    version="1.0.0"
+)
+
+
+@app.get("/")
+async def healthcheck():
+    return {"status": "up", "took_ms": "1ms"}
+
+
+@app.post("/classify_clothing_item")
+async def classify_clothing_item(payload: APIClassifyClothingItem):
+    """
+    Classify a clothing item from an image path and return structured attributes.
+    """
+
+    service = ClassifyClothingItemService(
+        user_id=payload.user_id,              # ideally extracted from auth later
+        image_path=payload.image_path
+    )
+
+    clothing_item = service.classify_clothing_item()
+
+    return clothing_item
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",       
+        host="0.0.0.0",
+        port=8000,
+        reload=True       
+    )
