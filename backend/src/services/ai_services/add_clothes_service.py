@@ -68,7 +68,7 @@ class ClassifyClothingItemService:
         result = agent.invoke(
             {
                 "messages": [HumanMessage(content=[
-                    {"type": "text", "text": "Remove the background from this clothing item image. Keep only the clothing item with a transparent background, with no hangers. Return the image as base64."},
+                    {"type": "text", "text": "Remove the background from this clothing item image. Keep only the clothing item with a white background, with no hangers. Return the image as base64."},
                     {"type": "image", "base64": image_data_uri, "mime_type": "image/png"}
                 ])]
             }

@@ -1,6 +1,7 @@
 import base64
-from pathlib import Path
 import os
+from pathlib import Path
+
 
 def image_to_data_uri(filename: str) -> str:
     """
