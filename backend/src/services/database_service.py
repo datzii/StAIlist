@@ -1,3 +1,4 @@
+import base64
 import os
 import uuid
 from pathlib import Path
@@ -28,7 +29,56 @@ class DataBaseService:
 
         print(response)
 
-    def upload_image(self, local_image_name: str, storage_path: str) -> str:
+    def get_image_base64(
+        self,
+        bucket_name: str,
+        image_key: str
+    ) -> str:
+        """
+        Retrieves raw image bytes from Supabase Storage and converts to base 64
+        """
+        response = self.supabase.storage.from_(bucket_name).download(image_key)
+
+        if response is None:
+            raise FileNotFoundError(f"Image not found at {image_key} in bucket {bucket_name}")
+
+        return base64.b64encode(response).decode("utf-8")
+    
+    def upload_image_from_uri(self, data_uri: str, storage_path: str, is_avatar: bool = False) -> str:
+        """
+        Uploads an image to Supabase Storage from a base64 data URI.
+
+        Args:
+            data_uri: Base64 data URI of the image to upload.
+            storage_path: Folder/bucket path inside Supabase Storage.
+        Returns:
+            The public URL of the uploaded image.
+        """
+        header, base64_data = data_uri.split(",", 1)  # split off the prefix
+        img_bytes = base64.b64decode(base64_data)
+
+        # Generate a unique filename to avoid overwriting
+        if is_avatar:
+            file_path_in_storage = f"{storage_path}.png"
+        else:
+            unique_filename = f"{uuid.uuid4().hex}.png"
+            file_path_in_storage = f"{storage_path}/{unique_filename}"
+
+        print(f"Uploading image to: {file_path_in_storage}")
+
+        try:
+            # Upload the image
+            response = self.supabase.storage.from_(IMAGE_BUCKET).upload(file_path_in_storage, img_bytes)
+            
+            print(response)
+            
+            return file_path_in_storage
+        except Exception as e:
+            print(f"Failed to upload image: {e}")
+            raise
+    
+
+    def upload_image(self, local_image_name: str, storage_path: str, is_avatar: bool = False) -> str:
         """
         Uploads an image to Supabase Storage.
 
@@ -53,8 +103,13 @@ class DataBaseService:
             raise FileNotFoundError(f"Image not found: {local_image_name}")
 
         # Generate a unique filename to avoid overwriting
-        unique_filename = f"{uuid.uuid4().hex}{image_file.suffix}"
-        file_path_in_storage = f"{storage_path}/{unique_filename}"
+        if is_avatar:
+            file_path_in_storage = f"{storage_path}.png"
+        else:
+            unique_filename = f"{uuid.uuid4().hex}{image_file.suffix}"
+            file_path_in_storage = f"{storage_path}/{unique_filename}"
+
+        print(f"Uploading image to: {file_path_in_storage}")
 
         try:
         # Upload the image
