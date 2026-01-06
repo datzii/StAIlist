@@ -1,6 +1,9 @@
 import os
 
 IMAGE_BUCKET = "AI-Wardrobe image storage"
+IMAGE_GENERATOR_LLM = "gemini-2.5-flash-image"
+REASONING_LLM = "gemini-2.5-flash"
+BUCKET_NAME = "AI-Wardrobe image storage"
 
 GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', 'AIzaSyBDb9D_nMQIOWqqF3VdtROOXElFOiW6dnU')
 SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://asxbygrwaadnplwsqrlr.supabase.co/')
