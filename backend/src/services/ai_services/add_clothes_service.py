@@ -1,7 +1,7 @@
 import uuid
 from pathlib import Path
 
-from common.config import GOOGLE_API_KEY
+from common.config import GOOGLE_API_KEY, IMAGE_GENERATOR_LLM, REASONING_LLM
 from common.utils import image_to_data_uri, uri_to_image
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage
@@ -55,7 +55,7 @@ class ClassifyClothingItemService:
         image_data_uri = image_to_data_uri(self.image_path)
         
         model = ChatGoogleGenerativeAI(
-            model = "gemini-2.5-flash-image", 
+            model = IMAGE_GENERATOR_LLM, 
             api_key = GOOGLE_API_KEY
         )
 
@@ -90,7 +90,7 @@ class ClassifyClothingItemService:
     def _obtain_llm_classification(self) -> ClothingItemAI:
 
         model = ChatGoogleGenerativeAI(
-            model = "gemini-2.0-flash", 
+            model = REASONING_LLM, 
             api_key = GOOGLE_API_KEY
         )
 
