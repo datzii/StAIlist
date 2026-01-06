@@ -22,7 +22,7 @@ class AddAvatarService:
 
             self.image_path = self._straight_and_remove_background()
 
-            file_path_in_storage = db.upload_image(self.image_path, f"avatars/{self.user_id}")
+            file_path_in_storage = db.upload_image(self.image_path, f"avatars/{self.user_id}", True)
 
             db.update_avatar(self.user_id, file_path_in_storage)
 
