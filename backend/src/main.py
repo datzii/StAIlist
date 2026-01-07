@@ -16,7 +16,7 @@ async def healthcheck():
     return {"status": "up", "took_ms": "1ms"}
 
 
-@app.post("/add_clothing_item")
+@app.post("/clothes/add")
 async def classify_clothing_item(payload: APIClassifyClothingItem):
     """
     Classify a clothing item from an image path and return structured attributes.
@@ -31,7 +31,11 @@ async def classify_clothing_item(payload: APIClassifyClothingItem):
 
     return clothing_item
 
-@app.post("/add_avatar")
+@app.post("/clothes/all")
+async def get_all_clothing_items():
+    pass
+
+@app.post("/avatars/add")
 async def add_avatar(payload: APIAddAvatar):
 
     # TODO: IMAGES NOT FROM LOCAL. WILL BE SEND VIA API AS BASE64 OR URL
@@ -43,12 +47,15 @@ async def add_avatar(payload: APIAddAvatar):
 
     return service.add_avatar()
 
-@app.post("/generate_outfit")
+@app.post("outfit/generate")
 async def generate_outfit(payload: APIGenerateOutfit):
     service = GenerateOutfitService(user_id=payload.user_id)
     url = service.generate_outfit(payload.selected_items)
     return url
 
+@app.post("outfit/all")
+async def get_all_outfits():
+    pass
 
 if __name__ == "__main__":
     uvicorn.run(
