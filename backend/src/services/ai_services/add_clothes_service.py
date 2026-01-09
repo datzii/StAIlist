@@ -15,6 +15,7 @@ class ClassifyClothingItemService:
     def __init__(self, user_id: str, image_path: str):
         self.user_id = user_id
         self.image_path = image_path
+        self.table = "clothing_items"
 
     def classify_clothing_item(self):
         try:
@@ -35,7 +36,7 @@ class ClassifyClothingItemService:
 
             print(clothing_item)
             
-            db.insert_data(clothing_item)
+            db.insert_data(self.table, clothing_item)
 
             # Delete local image file after processing
             base_dir = Path(__file__).resolve().parent
