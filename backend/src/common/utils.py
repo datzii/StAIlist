@@ -41,3 +41,5 @@ def uri_to_image(data_uri: str, output_filename: str) -> None:
 
     with open(image_path, "wb") as img_file:
         img_file.write(img_bytes)
+
+    return base64_data
