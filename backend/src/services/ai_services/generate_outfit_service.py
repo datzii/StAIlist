@@ -1,42 +1,94 @@
 import base64
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 from uuid import UUID
+import uuid
 
-from common.config import BUCKET_NAME, GOOGLE_API_KEY, IMAGE_GENERATOR_LLM
+from common.config import BUCKET_NAME, GOOGLE_API_KEY, IMAGE_GENERATOR_LLM, REASONING_LLM
 from common.utils import uri_to_image
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
+from models.clothing_item import ClothingItem
+from models.outfit import AIOutfit, Outfit
 from services.database_service import DataBaseService
 
 
 class GenerateOutfitService:
     def __init__(self, user_id: UUID):
         self.user_id = user_id
+        self.table = "outfits"
 
     def generate_outfit(self, selected_items: List[str]) -> str:
-        db = DataBaseService()
-        clothes = self._get_images(db, selected_items)
-        avatar = self._get_avatar_image(db)
+        try:
+            db = DataBaseService()
 
-        data = self._get_agent_generated_outfit(clothes, avatar)
+            clothes = self._get_images(db, selected_items)
 
-        url = db.upload_image_from_uri(data, f"outfits/{self.user_id}")
+            avatar = self._get_avatar_image(db)
 
-        # TODO: UPDATE DATABASE WITH OUTFIT RECORD
+            data = self._get_generated_outfit(clothes, avatar)
+
+            url = db.upload_image_from_uri(data[0], f"outfits/{self.user_id}")
+
+            ai_outfit = self._get_ai_classified_outfit(data[1])
+
+            outfit = self._get_outfit_data(ai_outfit, url)
+
+            db.insert_data(self.table, outfit)
+
+            # TODO: Insert outfit items linking clothing items to outfit in database
+            
+            return url
+        except Exception as e:
+            print(f"Failed to insert outfit item {e}")
+            raise
+    
+    def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str) -> Outfit:
+
+        outfit = Outfit(
+            **ai_outfit.model_dump(),
+            user_id = self.user_id,
+            image_url = image_url
+        )
+
+        return outfit
         
-        return url
+    
+    def _get_ai_classified_outfit(self, outfit_image: str) -> AIOutfit:
+        agent = self._get_outfit_classifier_agent()
 
-    def _get_agent_generated_outfit(self, clothes: List[str], avatar: str) -> str:
+        result = agent.invoke(
+            {
+                "messages": [
+                    HumanMessage(
+                        content=[
+                            {"type": "text", "text": "Classify the occasion and weather context of the outfit in the image."},
+                            {"type": "image", "base64": outfit_image, "mime_type": "image/png"}
+                        ]
+                    )
+                ]
+            }
+        )
 
-        agent = self._generate_outfit_agent()
+        response = result["structured_response"]
+
+        print("Outfit classified:", response)
+
+        return response
+
+    def _get_generated_outfit(self, clothes: List[str], avatar: str) -> List[str]:
+
+        agent = self._get_outfit_agent()
 
         result = agent.invoke(
             self._generate_invocation_message(clothes, avatar)
         )
+        with open('debug.txt', 'w') as f:
+            f.write(str(result))
 
         ai_message = result["messages"][-1]
+        print(ai_message)
         if len(ai_message.content) < 2:
             data_uri = ai_message.content[0]['image_url']['url']  # Adjust based on actual response structure
         else:
@@ -46,9 +98,11 @@ class GenerateOutfitService:
 
         # FOR DEBUGGING PURPOSES
         # TODO: DELETE IN THE FUTURE
-        uri_to_image(data_uri, "outfit.png")
+        base64_data = uri_to_image(data_uri, "outfit.png")
 
-        return data_uri
+        print("Generated outfit image data URI obtained.")
+
+        return [data_uri, base64_data]
 
     def _generate_invocation_message(self, clothes: List[str], avatar: str) -> dict:
         contents = []
@@ -92,7 +146,7 @@ class GenerateOutfitService:
         )
         return avatar_image
 
-    def _generate_outfit_agent(self):
+    def _get_outfit_agent(self):
         model = ChatGoogleGenerativeAI(
             model = IMAGE_GENERATOR_LLM, 
             api_key = GOOGLE_API_KEY
@@ -106,6 +160,21 @@ class GenerateOutfitService:
             "IMPORTANT:\n You must put every clothing item on the person and you must not cut the person or the clothes in the final image."
             ,
             name="Outfit Generation Agent"
+        )
+
+        return agent
+    
+    def _get_outfit_classifier_agent(self):
+        model = ChatGoogleGenerativeAI(
+            model = REASONING_LLM, 
+            api_key = GOOGLE_API_KEY
+        )
+
+        agent = create_agent(
+            model=model,
+            system_prompt="You are a really good stylist and outfit classifier. Your task will be to classify outfits based on occasion and weather context.",
+            name="Outfit Classifier Agent",
+            response_format=AIOutfit
         )
 
         return agent
