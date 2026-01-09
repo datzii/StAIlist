@@ -15,12 +15,14 @@ class DataBaseService:
             supabase_key=SUPABASE_SERVICE_KEY
         )
 
-    def insert_data(self, data):
-        response = self.supabase.table("clothing_items").insert(
+    def insert_data(self, table: str, data) -> str:
+        response = self.supabase.table(table).insert(
             data.model_dump(mode="json")
         ).execute()
         
         print(response)
+        return response.data[0]["id"]
+
 
     def update_avatar(self, user_id: str, avatar_url: str):
         response = self.supabase.table("profiles").update(
