@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+//import 'package:google_fonts/google_fonts.dart';
+import '../config/config.dart';
+import 'dashboard_screen.dart';
+import 'tryon_screen.dart';
+import 'add_item_screen.dart';
+
+// --- NAVEGACIÓ PRINCIPAL I BOTTOM BAR ---
+class MainNavigationScreen extends StatefulWidget {
+  const MainNavigationScreen({super.key});
+
+  @override
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+}
+
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  int _currentIndex = 0;
+  final List<Widget> _screens = [
+    const DashboardScreen(),
+    const TryOnScreen(), // Pantalla 5
+    const Center(child: Text("Outfits Placeholder")), // Pantalla 6
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _screens[_currentIndex],
+      // Floating Action Button per la Càmera (com al disseny)
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddItemScreen())),
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.add_a_photo, color: Colors.white),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceDark,
+          border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05))),
+          boxShadow: [BoxShadow(blurRadius: 20, color: Colors.black.withOpacity(0.2))],
+        ),
+        child: BottomNavigationBar(
+          backgroundColor: AppColors.surfaceDark,
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: Colors.grey,
+          type: BottomNavigationBarType.fixed,
+          currentIndex: _currentIndex,
+          onTap: (index) => setState(() => _currentIndex = index),
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "My Wardrobe"),
+            BottomNavigationBarItem(icon: Icon(Icons.accessibility_new_outlined), activeIcon: Icon(Icons.accessibility_new), label: "Try On"),
+            BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month), label: "Outfits"),
+          ],
+        ),
+      ),
+    );
+  }
+}
