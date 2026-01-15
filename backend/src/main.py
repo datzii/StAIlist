@@ -1,14 +1,27 @@
 from fastapi import FastAPI
-from models.api import APIAddAvatar, APIClassifyClothingItem, APIGenerateOutfit
+from fastapi.middleware.cors import CORSMiddleware
+from models.api import APIAddAvatar, APIAllClothes, APIClassifyClothingItem, APIGenerateOutfit
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
 
 from services.ai_services.generate_outfit_service import GenerateOutfitService
+from services.get_avatar_service import GetAvatarService
+from services.get_clothes_service import GetClothesService
 
 app = FastAPI(
     title="AI-Wardrobe backend API",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "*",  # Flutter Web
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 @app.get("/")
@@ -22,6 +35,7 @@ async def classify_clothing_item(payload: APIClassifyClothingItem):
     Classify a clothing item from an image path and return structured attributes.
     """
     # TODO: IMAGES NOT FROM LOCAL. WILL BE SEND VIA API AS BASE64 OR URL
+    # TODO: IMAGES VIA LIST
     service = ClassifyClothingItemService(
         user_id=payload.user_id,              # ideally extracted from auth later
         image_path=payload.image_path
@@ -31,9 +45,11 @@ async def classify_clothing_item(payload: APIClassifyClothingItem):
 
     return clothing_item
 
-# @app.post("/clothes/all")
-# async def get_all_clothing_items():
-#     pass
+@app.get("/clothes/all/{user_id}")
+async def get_all_clothing_items(user_id: str):
+    service = GetClothesService(user_id=user_id)
+    clothes = service.get_all_clothes()
+    return clothes
 
 @app.post("/avatars/add")
 async def add_avatar(payload: APIAddAvatar):
@@ -44,8 +60,13 @@ async def add_avatar(payload: APIAddAvatar):
         user_id=payload.user_id,
         image_path=payload.image_path
     )
-
     return service.add_avatar()
+
+@app.get("/avatars/get/{user_id}")
+async def get_avatar(user_id: str):
+    service = GetAvatarService(user_id=user_id)
+    url = service.get_avatar()
+    return url
 
 @app.post("/outfit/generate")
 async def generate_outfit(payload: APIGenerateOutfit):
@@ -53,8 +74,12 @@ async def generate_outfit(payload: APIGenerateOutfit):
     url = service.generate_outfit(payload.selected_items)
     return url
 
-# @app.post("outfit/all")
+# @app.post("/outfit/all")
 # async def get_all_outfits():
+#     pass
+
+# @app.post("/outfit/recommend")
+# async def recommend_outfit(payload: APIRecommendOutfit):
 #     pass
 
 if __name__ == "__main__":
