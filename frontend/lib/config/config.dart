@@ -10,3 +10,5 @@ class AppColors {
   static const textPrimary = Colors.white;
   static const textSecondary = Color(0xFF734e97);
 }
+
+const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1";
