@@ -9,7 +9,11 @@ class ClothingType(str, Enum):
     jacket = "jacket"
     dress = "dress"
     shoes = "shoes"
-
+    accessory = "accessory"
+    hoodie = "hoodie"
+    skirt = "skirt"
+    shorts = "shorts"
+    
 
 class Season(str, Enum):
     summer = "summer"
