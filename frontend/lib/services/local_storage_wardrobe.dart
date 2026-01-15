@@ -1,0 +1,44 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class LocalWardrobeStorage {
+  static const _wardrobeKey = "wardrobe_data";
+  static const _avatarKey = "user_avatar";
+
+  /// Saves a list of wardrobe items to local storage.
+  static Future<void> saveWardrobe(List<Map<String, dynamic>> data) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_wardrobeKey, jsonEncode(data));
+  }
+
+  /// Loads the wardrobe items from local storage.
+  static Future<List<Map<String, dynamic>>?> loadWardrobe() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_wardrobeKey);
+
+    if (raw == null) return null;
+
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item)).toList();
+  }
+
+  /// Saves the avatar URL or identifier.
+  static Future<void> saveAvatar(String avatar) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_avatarKey, avatar);
+  }
+
+  /// Loads the avatar URL or identifier.
+  static Future<String?> loadAvatar() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_avatarKey);
+  }
+
+  /// Clears all stored data.
+  static Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_wardrobeKey);
+    await prefs.remove(_avatarKey);
+  }
+}
+
