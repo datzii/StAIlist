@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIAddAvatar, APIAllClothes, APIClassifyClothingItem, APIGenerateOutfit
+from models.api import APIAddAvatar, APIClassifyClothingItem, APIGenerateOutfit
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
