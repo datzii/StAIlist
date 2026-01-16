@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
 import '../screens/wardrobe_screen.dart';
+import '../services/local_storage_wardrobe.dart';
 
 
 // --- NUEVO WIDGET: ARMARIO DE MADERA REALISTA ---
@@ -13,9 +14,14 @@ class InteractiveWardrobe extends StatefulWidget {
 }
 
 class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTickerProviderStateMixin {
+
+  // ---- STATE ----
+  int _totalItems = 0;
+  bool _loadingCount = true;
+
   late AnimationController _controller;
   late Animation<double> _slideAnimation;
-  late Animation<double> _fadeAnimation;
+  late Animation<double> _fadeAnimation;  
 
   // Colores de madera para el degradado (Simula vetas/volumen)
   final Color woodDark = const Color(0xFF6D4C41); // Marrón oscuro (bordes)
@@ -38,6 +44,19 @@ class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTi
     _fadeAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.2)),
     );
+
+    _loadWardrobeCount();
+  }
+
+  Future<void> _loadWardrobeCount() async {
+    final wardrobe = await LocalWardrobeStorage.loadWardrobe();
+
+    if (!mounted) return;
+
+    setState(() {
+      _totalItems = wardrobe?.length ?? 0;
+      _loadingCount = false;
+    });
   }
 
   @override
@@ -82,7 +101,20 @@ class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTi
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: Colors.brown[800], borderRadius: BorderRadius.circular(12), border: Border.all(color: woodLight)),
-                child: const Text("142 Prendas", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                child: _loadingCount
+                ? const SizedBox(
+                    height: 12,
+                    width: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : Text(
+                  "$_totalItems Prendas",
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
               ),
             ],
           ),
