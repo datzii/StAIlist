@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class WardrobeApi {
-  static const String baseUrl = "http://10.0.2.2:8000";
+  static const String baseUrl = "http://localhost:8000";
 
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
     final response = await http.get(Uri.parse("$baseUrl/clothes/all/$userId"));

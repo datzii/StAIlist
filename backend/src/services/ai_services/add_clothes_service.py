@@ -6,7 +6,7 @@ from common.utils import image_to_data_uri, uri_to_image
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from models.clothing_item import ClothingItem, ClothingItemAI
+from models.clothing_item import ClothingItem, ClothingItemAI, ClothingType
 from services.database_service import DataBaseService
 
 
@@ -69,7 +69,7 @@ class ClassifyClothingItemService:
         result = agent.invoke(
             {
                 "messages": [HumanMessage(content=[
-                    {"type": "text", "text": "Remove the background from this clothing item image. Keep only the clothing item with a white background, with no hangers. Return the image as base64."},
+                    {"type": "text", "text": "Remove the background from this clothing item image. Fix any wrinkles to make the garment look neat and ironed. Remove any hangers, artifacts or non desired elements. Keep only the clothing item with a transparent background. If the garment is folded, unfold it digitally and present it in a flat, front-facing product layout. Preserve the original color, texture, fabric details, stitching, and proportions without stylization. Do not add any new elements or alter the design. Return the image as base64."},
                     {"type": "image", "base64": image_data_uri, "mime_type": "image/png"}
                 ])]
             }
