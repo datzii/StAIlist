@@ -4,6 +4,8 @@ import '../config/config.dart';
 import '../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
 import '../widgets/wardrobe.dart';
 import '../services/local_storage_wardrobe.dart';
+import '../services/analytics_service.dart';
+import '../widgets/multi_segment_cirlce.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -15,12 +17,26 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   String? _avatarUrl;
   bool _loadingAvatar = true;
+  List<Map<String, dynamic>> _wardrobe = [];
+  bool _loadingWardrobe = true;
 
   @override
   void initState() {
     super.initState();
     _loadAvatar();
+    _loadWardrobe();
   }
+
+  Future<void> _loadWardrobe() async {
+  final data = await LocalWardrobeStorage.loadWardrobe();
+
+  if (!mounted) return;
+
+  setState(() {
+    _wardrobe = data ?? [];
+    _loadingWardrobe = false;
+  });
+}
 
   Future<void> _loadAvatar() async {
     final avatar = await LocalWardrobeStorage.loadAvatar();
@@ -62,40 +78,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
 
                 const Spacer(),
-
-                // IconButton(
-                //   onPressed: () {},
-                //   icon: const Icon(Icons.notifications_outlined),
-                // ),
               ],
             ),
 
             const SizedBox(height: 24),
-
-            // // ---------------- SEARCH ----------------
-            // Container(
-            //   padding: const EdgeInsets.symmetric(horizontal: 16),
-            //   height: 50,
-            //   decoration: BoxDecoration(
-            //     color: AppColors.inputDark,
-            //     borderRadius: BorderRadius.circular(12),
-            //   ),
-            //   child: Row(
-            //     children: const [
-            //       Icon(Icons.search, color: AppColors.primary),
-            //       SizedBox(width: 10),
-            //       Expanded(
-            //         child: TextField(
-            //           decoration: InputDecoration(
-            //             border: InputBorder.none,
-            //             hintText: "Search items...",
-            //           ),
-            //         ),
-            //       ),
-            //       Icon(Icons.tune, color: Colors.grey),
-            //     ],
-            //   ),
-            // ),
 
             const SizedBox(height: 24),
 
@@ -104,52 +90,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 24),
 
             // ---------------- ANALYTICS ----------------
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
-              ),
+            if (_loadingWardrobe)
+              const Center(child: CircularProgressIndicator())
+            else
+              SingleChildScrollView(
+              scrollDirection: Axis.horizontal, // Horizontal scroll
               child: Row(
                 children: [
-                  SizedBox(
-                    height: 100,
-                    width: 100,
-                    child: CircularProgressIndicator(
-                      value: 0.75,
-                      strokeWidth: 10,
-                      color: AppColors.primary,
-                      backgroundColor: Colors.grey[800],
-                    ),
-                  ),
-
-                  const SizedBox(width: 20),
-
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Predominant Colors",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const CircleAvatar(radius: 4, backgroundColor: Colors.white),
-                          const SizedBox(width: 8),
-                          Text("Black 35%", style: TextStyle(color: Colors.grey[400])),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          const CircleAvatar(radius: 4, backgroundColor: AppColors.primary),
-                          const SizedBox(width: 8),
-                          Text("Purple 25%", style: TextStyle(color: Colors.grey[400])),
-                        ],
-                      ),
-                    ],
-                  ),
+                  _buildAnalyticsCard(title: "Colors", attributeKey: "color"),
+                  const SizedBox(width: 16),
+                  _buildAnalyticsCard(title: "Clothing", attributeKey: "type"),
+                  const SizedBox(width: 16),
+                  _buildAnalyticsCard(title: "Seasons", attributeKey: "season"),
+                  const SizedBox(width: 16),
+                  _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
                 ],
               ),
             ),
@@ -182,4 +136,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundImage: NetworkImage(_avatarUrl!),
     );
   }
+
+  Widget _buildAnalyticsCard({
+    required String title,
+    required String attributeKey,
+  }) {
+    final stats = calculatePercentages(_wardrobe, attributeKey);
+    final sorted = stats.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Container(
+      width: 220, // Give it a fixed width so they fit side-by-side
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+      ),
+      child: Column( // New Column to put title on top
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row( // Your original Row (Circle + Legend)
+            children: [
+              MultiSegmentCircle(
+                data: stats,
+                size: 60, // Reduced size slightly to fit side-by-side better
+                strokeWidth: 8,
+              ),
+              const SizedBox(width: 12),
+              // Legend
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: sorted.take(3).map((e) => Row( // Showing top 3 only to keep it clean
+                    children: [
+                      CircleAvatar(
+                        radius: 3,
+                        backgroundColor: colorForCategory(e.key),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          "${e.key} ${(e.value * 100).toStringAsFixed(0)}%",
+                          style: TextStyle(color: Colors.grey[400], fontSize: 11),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  )).toList(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
+
