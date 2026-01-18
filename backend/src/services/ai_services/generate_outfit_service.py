@@ -1,5 +1,7 @@
 import base64
+import os
 from pathlib import Path
+import shutil
 from typing import List, Tuple
 from uuid import UUID
 import uuid
@@ -19,7 +21,7 @@ class GenerateOutfitService:
         self.user_id = user_id
         self.table = "outfits"
 
-    def generate_outfit(self, selected_items: List[str]) -> str:
+    def generate_outfit(self, selected_items: List[str]) -> dict:
         try:
             db = DataBaseService()
 
@@ -37,12 +39,29 @@ class GenerateOutfitService:
 
             db.insert_data(self.table, outfit)
 
+            temp = db.supabase.storage.from_(BUCKET_NAME).create_signed_url(
+                outfit.image_url,
+                7200
+            )
+            temp_image_url = temp['signedURL']
+
             # TODO: Insert outfit items linking clothing items to outfit in database
             
-            return url
+            return {
+                "id": outfit.id,
+                "occasion": outfit.occasion,
+                "weather_context": outfit.weather_context,
+                "image_url": temp_image_url
+            }
         except Exception as e:
             print(f"Failed to insert outfit item {e}")
             raise
+
+    def _remove_temp_data(self):
+        # Delete everything in the folder
+        shutil.rmtree('../../images')
+        # Recreate the empty folder
+        os.makedirs('../../images')
     
     def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str) -> Outfit:
 
