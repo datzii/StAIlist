@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class LocalWardrobeStorage {
   static const _wardrobeKey = "wardrobe_data";
   static const _avatarKey = "user_avatar";
+  static const _outfitsKey = "outfits_data";
 
   /// Saves a list of wardrobe items to local storage.
   static Future<void> saveWardrobe(List<Map<String, dynamic>> data) async {
@@ -20,6 +21,28 @@ class LocalWardrobeStorage {
 
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item)).toList();
+  }
+
+  /// Saves outfits returned by backend
+  static Future<void> saveOutfits(
+    List<Map<String, dynamic>> outfits,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_outfitsKey, jsonEncode(outfits));
+  }
+
+  /// Loads outfits from local storage
+  static Future<List<Map<String, dynamic>>?> loadOutfits() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_outfitsKey);
+
+    if (raw == null) return null;
+
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map<Map<String, dynamic>>(
+            (item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   /// Saves the avatar URL or identifier.
