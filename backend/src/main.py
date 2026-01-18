@@ -70,9 +70,11 @@ async def get_avatar(user_id: str):
 
 @app.post("/outfit/generate")
 async def generate_outfit(payload: APIGenerateOutfit):
+    print("Generating outfit for user:", payload.user_id)
+    print("Selected items:", payload.selected_items)
     service = GenerateOutfitService(user_id=payload.user_id)
-    url = service.generate_outfit(payload.selected_items)
-    return url
+    data = service.generate_outfit(payload.selected_items)
+    return data
 
 @app.get("/outfit/all/{user_id}")
 async def get_all_outfits(user_id: str):
