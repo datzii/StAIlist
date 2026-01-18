@@ -31,9 +31,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       final avatar = await WardrobeApi.fetchAvatar(userId);
       debugPrint("🖼️ Avatar from backend: $avatar");
 
+      // Fetch outfits
+      final outfits =  await WardrobeApi.fetchOutfits(userId);
+      debugPrint("👗 Outfits from backend:");
+      debugPrint(outfits.toString());
+
       // 3️⃣ Save locally
       await LocalWardrobeStorage.saveWardrobe(wardrobe);
       await LocalWardrobeStorage.saveAvatar(avatar);
+      await LocalWardrobeStorage.saveOutfits(outfits);
 
       // 4️⃣ Navigate to main app
       if (!mounted) return;
