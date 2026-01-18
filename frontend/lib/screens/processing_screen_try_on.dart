@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-//import 'package:google_fonts/google_fonts.dart';
-import 'dart:ui'; // Per a l'efecte de vidre (blur)
-import '../config/config.dart';
-import 'try_on_result_screen.dart';
+import '../config/config.dart' as Config;
+import '../services/wardrobe_api.dart';
 
-// --- PANTALLA DE CARGA (AI PROCESSING) ---
 class ProcessingScreen extends StatefulWidget {
   final List<String> selectedItems;
-  
+
   const ProcessingScreen({super.key, required this.selectedItems});
 
   @override
@@ -16,47 +13,32 @@ class ProcessingScreen extends StatefulWidget {
 
 class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  int _loadingStep = 0;
-  
-  // Mensajes que irán cambiando para dar sensación de proceso complejo
-  final List<String> _loadingMessages = [
-    "Analizando tu morfología...",
-    "Mapeando prendas 3D...",
-    "Ajustando texturas e iluminación...",
-    "Generando render final..."
-  ];
+  bool _loading = true;
+  Map<String, dynamic>? _outfit;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
-    _startSimulation();
+
+    _generateOutfit(); // <--- hacemos la request aquí
   }
 
-  void _startSimulation() async {
-    // Paso 1
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (mounted) setState(() => _loadingStep = 1);
-    
-    // Paso 2
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (mounted) setState(() => _loadingStep = 2);
-
-    // Paso 3
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (mounted) setState(() => _loadingStep = 3);
-
-    // Finalizar
-    await Future.delayed(const Duration(milliseconds: 1000));
-    
-    if (mounted) {
-      // Navegamos al resultado REEMPLAZANDO la pantalla de carga (para que al volver atrás no volvamos aquí)
-      Navigator.pushReplacement(
-        context, 
-        MaterialPageRoute(
-          builder: (_) => TryOnResultScreen(usedItems: widget.selectedItems)
-        )
+  Future<void> _generateOutfit() async {
+    try {
+      final outfit = await WardrobeApi.generateOutfit(
+        userId: Config.userId,
+        selectedItems: widget.selectedItems,
       );
+      if (!mounted) return;
+      setState(() {
+        _outfit = outfit;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint("❌ Outfit generation failed: $e");
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -66,85 +48,110 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
     super.dispose();
   }
 
+  Widget _buildProcessingAnimation() {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox(
+          width: 150,
+          height: 150,
+          child: CircularProgressIndicator(
+            valueColor: const AlwaysStoppedAnimation<Color>(Config.AppColors.primaryLime),
+            strokeWidth: 2,
+          ),
+        ),
+        RotationTransition(
+          turns: _controller,
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
+              gradient: SweepGradient(
+                colors: [Colors.transparent, Config.AppColors.primaryLime.withOpacity(0.5), Colors.transparent],
+              ),
+            ),
+          ),
+        ),
+        const Icon(Icons.auto_awesome, color: Colors.white, size: 40),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black, // Fondo oscuro para sensación "Tech"
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Fondo animado sutil (gradientes)
           Positioned.fill(
             child: Opacity(
               opacity: 0.3,
               child: Image.network(
-                "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000", // Abstract tech background
+                "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000",
                 fit: BoxFit.cover,
               ),
             ),
           ),
-          
           Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Animación central (Simulando escaneo o núcleo de IA)
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 150, height: 150,
-                      child: CircularProgressIndicator(
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLime),
-                        strokeWidth: 2,
-                      ),
-                    ),
-                    RotationTransition(
-                      turns: _controller,
-                      child: Container(
-                        width: 120, height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white.withOpacity(0.2), width: 1, style: BorderStyle.solid),
-                          gradient: SweepGradient(
-                            colors: [Colors.transparent, AppColors.primaryLime.withOpacity(0.5), Colors.transparent],
-                          )
+            child: _loading
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildProcessingAnimation(),
+                      const SizedBox(height: 40),
+                      const Text(
+                        "Processing your outfit...",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.2,
                         ),
                       ),
-                    ),
-                    const Icon(Icons.auto_awesome, color: Colors.white, size: 40),
-                  ],
-                ),
-                
-                const SizedBox(height: 40),
-                
-                // Texto cambiante
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  child: Text(
-                    _loadingMessages[_loadingStep],
-                    key: ValueKey<int>(_loadingStep),
-                    style: const TextStyle(
-                      color: Colors.white, 
-                      fontSize: 16, 
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 1.2
-                    ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.network(
+                        _outfit!['image_url'],
+                        height: 400,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        "Occasion: ${_outfit!['occasion']}",
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      Text(
+                        "Weather: ${_outfit!['weather_context']}",
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => Navigator.pop(context, {
+                              ..._outfit!,
+                              'accepted': false,
+                            }),
+                            child: const Text("Decline"),
+                          ),
+                          const SizedBox(width: 16),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(context, {
+                              ..._outfit!,
+                              'accepted': true,
+                            }),
+                            child: const Text("Save Outfit"),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                
-                const SizedBox(height: 20),
-                
-                // Barra de progreso lineal pequeña
-                SizedBox(
-                  width: 200,
-                  child: LinearProgressIndicator(
-                    value: (_loadingStep + 1) / 4,
-                    backgroundColor: Colors.grey[800],
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryLime),
-                  ),
-                )
-              ],
-            ),
           ),
         ],
       ),
