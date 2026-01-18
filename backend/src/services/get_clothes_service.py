@@ -32,6 +32,7 @@ class GetClothesService:
                 result.append({
                     "id": item["id"],
                     "image_url": temp_url,
+                    "internal_image_url": item["image_url"],
                     "type": item["type"],
                     "color": item["color"],
                     "material": item["material"],
