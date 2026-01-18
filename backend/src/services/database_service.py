@@ -108,7 +108,7 @@ class DataBaseService:
         if is_avatar:
             file_path_in_storage = f"{storage_path}.png"
         else:
-            unique_filename = f"{uuid.uuid4().hex}{image_file.suffix}"
+            unique_filename = f"{uuid.uuid4().hex}.png"
             file_path_in_storage = f"{storage_path}/{unique_filename}"
 
         print(f"Uploading image to: {file_path_in_storage}")

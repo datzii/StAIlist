@@ -34,6 +34,11 @@ class ClassifyClothingItemService:
                 image_url = file_path_in_storage
             )
 
+            # Create standard canvas 1024x1024
+            CANVAS_SIZE = 1024
+            # Transparent background for final storage (RGBA with 0 alpha)
+            canvas = Image.new("RGBA", (CANVAS_SIZE, CANVAS_SIZE), (255, 255, 255, 0))
+
             print(clothing_item)
             
             db.insert_data(self.table, clothing_item)
