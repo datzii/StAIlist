@@ -55,6 +55,26 @@ class WardrobeApi {
     }
   }
 
+  static Future<Map<String, dynamic>> generateOutfit({
+    required String userId,
+    required List<String> selectedItems,
+  }) async {
+    final response = await http.post(
+      Uri.parse("$baseUrl/outfit/generate"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "user_id": userId,
+        "selected_items": selectedItems,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to generate outfit");
+    }
+
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
 
   static Future<String> fetchAvatar(String userId) async {
     final response = await http.get(
