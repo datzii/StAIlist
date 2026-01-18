@@ -45,6 +45,8 @@ class GenerateOutfitService:
             )
             temp_image_url = temp['signedURL']
 
+            self._remove_temp_data()
+
             # TODO: Insert outfit items linking clothing items to outfit in database
             
             return {
@@ -59,9 +61,9 @@ class GenerateOutfitService:
 
     def _remove_temp_data(self):
         # Delete everything in the folder
-        shutil.rmtree('../../images')
+        shutil.rmtree('images')
         # Recreate the empty folder
-        os.makedirs('../../images')
+        os.makedirs('images')
     
     def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str) -> Outfit:
 
@@ -107,7 +109,7 @@ class GenerateOutfitService:
             f.write(str(result))
 
         ai_message = result["messages"][-1]
-        print(ai_message)
+        # print(ai_message)
         if len(ai_message.content) < 2:
             data_uri = ai_message.content[0]['image_url']['url']  # Adjust based on actual response structure
         else:
