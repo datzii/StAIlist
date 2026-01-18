@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/config.dart';
+import '../config/config.dart' as Config;
+import '../services/wardrobe_api.dart';
 import 'processing_screen_try_on.dart';
 import '../services/local_storage_wardrobe.dart';
 
@@ -67,11 +69,33 @@ class _TryOnScreenState extends State<TryOnScreen> {
   }
 
   Future<void> _deleteOutfit(Map<String, dynamic> outfit) async {
-    setState(() {
-      _savedOutfits.remove(outfit);
-    });
+    final String outfitId = outfit['id']; // or '_id'
+    final String userId = Config.userId;   // wherever you store it
 
-    await LocalWardrobeStorage.saveOutfits(_savedOutfits);
+    try {
+      // 1️⃣ Call backend
+      await WardrobeApi.deleteOutfit(
+        userId: userId,
+        outfitId: outfitId,
+      );
+
+      // 2️⃣ Update local state only if backend succeeds
+      setState(() {
+        _savedOutfits.removeWhere((o) => o['id'] == outfitId);
+      });
+
+      // 3️⃣ Persist locally
+      await LocalWardrobeStorage.saveOutfits(_savedOutfits);
+    } catch (e) {
+      debugPrint("❌ Error deleting outfit: $e");
+
+      // Optional UX feedback
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Error al eliminar el outfit")),
+        );
+      }
+    }
   }
 
   void _openOutfitPreview(Map<String, dynamic> outfit) {

@@ -42,6 +42,20 @@ class WardrobeApi {
     }
   }
 
+  static Future<void> deleteOutfit({
+    required String userId,
+    required String outfitId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse("$baseUrl/outfit/delete/$userId/$outfitId"),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to delete outfit");
+    }
+  }
+
+
   static Future<String> fetchAvatar(String userId) async {
     final response = await http.get(
       Uri.parse("$baseUrl/avatars/get/$userId"),
