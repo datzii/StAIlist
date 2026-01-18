@@ -8,7 +8,7 @@ import uvicorn
 from services.ai_services.generate_outfit_service import GenerateOutfitService
 from services.get_avatar_service import GetAvatarService
 from services.get_clothes_service import GetClothesService
-from services.get_outfits_service import GetOutfitsService
+from services.get_outfits_service import OutfitsService
 
 app = FastAPI(
     title="AI-Wardrobe backend API",
@@ -76,9 +76,15 @@ async def generate_outfit(payload: APIGenerateOutfit):
 
 @app.get("/outfit/all/{user_id}")
 async def get_all_outfits(user_id: str):
-    service = GetOutfitsService(user_id=user_id)
+    service = OutfitsService(user_id=user_id)
     outfits = service.get_all_outfits()
     return outfits
+
+@app.delete("/outfit/delete/{user_id}/{outfit_id}")
+async def delete_outfit(user_id: str, outfit_id: str):
+    service = OutfitsService(user_id=user_id)
+    service.delete_outfit(outfit_id)
+    return {"status": "deleted"}
 
 # @app.post("/outfit/recommend")
 # async def recommend_outfit(payload: APIRecommendOutfit):
