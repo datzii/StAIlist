@@ -150,16 +150,16 @@ class _TryOnScreenState extends State<TryOnScreen> {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (_) => AlertDialog(
-                        title: const Text("Eliminar outfit"),
-                        content: const Text("¿Seguro que quieres eliminar este outfit?"),
+                        title: const Text("Delete outfit"),
+                        content: const Text("Are you sure you want to delete this outfit?"),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context, false),
-                            child: const Text("Cancelar"),
+                            child: const Text("Cancel"),
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text("Eliminar"),
+                            child: const Text("Delete"),
                           ),
                         ],
                       ),
@@ -216,7 +216,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                     const SizedBox(height: 30),
                     _buildTryOnButton(jackets, tops, bottoms, dresses, shoes, accessories),
                     const SizedBox(height: 10),
-                    Center(child: Text("✨ Generado con IA Diffusion", style: TextStyle(fontSize: 10, color: Colors.grey[500]))),
+                    Center(child: Text("✨ Generated with AI Diffusion", style: TextStyle(fontSize: 10, color: Colors.grey[500]))),
                     const SizedBox(height: 40),
                     _buildSavedSection(),
                     const SizedBox(height: 40),
@@ -237,8 +237,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
-          const Text("Probador Virtual", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text("Probador Virtual", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black)),
           IconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
         ],
       ),
@@ -427,36 +426,54 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
 
   // --- BOTÓN DE TRY ON ---
-  Widget _buildTryOnButton(List<Map<String, dynamic>> jackets, List<Map<String, dynamic>> tops,
-      List<Map<String, dynamic>> bottoms, List<Map<String, dynamic>> dresses,
-      List<Map<String, dynamic>> shoes, List<Map<String, dynamic>> accessories) {
-
+  Widget _buildTryOnButton(
+    List<Map<String, dynamic>> jackets,
+    List<Map<String, dynamic>> tops,
+    List<Map<String, dynamic>> bottoms,
+    List<Map<String, dynamic>> dresses,
+    List<Map<String, dynamic>> shoes,
+    List<Map<String, dynamic>> accessories,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: SizedBox(
         width: double.infinity,
         height: 56,
         child: ElevatedButton(
-          onPressed: _loadingTryOn ? null : () async {
-            setState(() => _loadingTryOn = true);
-            // Recopilar imágenes
-            List<String> currentSelection = [];
-            if (jackets.isNotEmpty) currentSelection.add(jackets[_selectedJacket]['image_url']);
-            if (_isOutfitMode) {
-              if (tops.isNotEmpty) currentSelection.add(tops[_selectedTop]['image_url']);
-              if (bottoms.isNotEmpty) currentSelection.add(bottoms[_selectedBottom]['image_url']);
-            } else {
-              if (dresses.isNotEmpty) currentSelection.add(dresses[_selectedDress]['image_url']);
-            }
-            if (shoes.isNotEmpty) currentSelection.add(shoes[_selectedShoes]['image_url']);
-            if (accessories.isNotEmpty) currentSelection.add(accessories[_selectedAccessory]['image_url']);
+          onPressed: () async {
+            final List<String> currentSelection = [];
 
-            if (!mounted) return;
-            Navigator.push(
+            if (jackets.isNotEmpty) currentSelection.add(jackets[_selectedJacket]['internal_image_url']);
+            if (_isOutfitMode) {
+              if (tops.isNotEmpty) currentSelection.add(tops[_selectedTop]['internal_image_url']);
+              if (bottoms.isNotEmpty) currentSelection.add(bottoms[_selectedBottom]['internal_image_url']);
+            } else {
+              if (dresses.isNotEmpty) currentSelection.add(dresses[_selectedDress]['internal_image_url']);
+            }
+            if (shoes.isNotEmpty) currentSelection.add(shoes[_selectedShoes]['internal_image_url']);
+            if (accessories.isNotEmpty) currentSelection.add(accessories[_selectedAccessory]['internal_image_url']);
+
+            final Map<String, dynamic>? outfitResult = await Navigator.push<Map<String, dynamic>>(
               context,
-              MaterialPageRoute(builder: (_) => ProcessingScreen(selectedItems: currentSelection)),
+              MaterialPageRoute(
+                builder: (_) => ProcessingScreen(
+                  selectedItems: currentSelection,
+                ),
+              ),
             );
-            setState(() => _loadingTryOn = false);
+
+            if (outfitResult != null) {
+              if (outfitResult['accepted'] == true) {
+                // Usuario aceptó el outfit → guardamos
+                setState(() {
+                  _savedOutfits.add(outfitResult);
+                });
+                await LocalWardrobeStorage.saveOutfits(_savedOutfits);
+              } else {
+                // Usuario declinó → borramos
+                await _deleteOutfit(outfitResult);
+              }
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primaryLime,
@@ -464,22 +481,24 @@ class _TryOnScreenState extends State<TryOnScreen> {
             elevation: 4,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
           ),
-          child: _loadingTryOn
-              ? const CircularProgressIndicator(color: Colors.black)
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.accessibility_new),
-                    SizedBox(width: 8),
-                    Text("Probar en mi foto", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_forward, size: 18),
-                  ],
-                ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              Icon(Icons.accessibility_new),
+              SizedBox(width: 8),
+              Text(
+                "Probar en mi foto",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              SizedBox(width: 4),
+              Icon(Icons.arrow_forward, size: 18),
+            ],
+          ),
         ),
       ),
     );
   }
+
 
   // --- SECCIÓN GUARDADOS ---
   Widget _buildSavedSection() {
