@@ -90,24 +90,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 24),
 
             // ---------------- ANALYTICS ----------------
+            Text(
+              "ANALYTICS",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 16),
             if (_loadingWardrobe)
               const Center(child: CircularProgressIndicator())
             else
-              SingleChildScrollView(
-              scrollDirection: Axis.horizontal, // Horizontal scroll
-              child: Row(
+              Column(
                 children: [
                   _buildAnalyticsCard(title: "Colors", attributeKey: "color"),
-                  const SizedBox(width: 16),
+                  const SizedBox(height: 16),
                   _buildAnalyticsCard(title: "Clothing", attributeKey: "type"),
-                  const SizedBox(width: 16),
+                  const SizedBox(height: 16),
                   _buildAnalyticsCard(title: "Seasons", attributeKey: "season"),
-                  const SizedBox(width: 16),
+                  const SizedBox(height: 16),
                   _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
                 ],
               ),
-            ),
-
             const SizedBox(height: 80),
           ],
         ),
@@ -146,7 +152,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return Container(
-      width: 220, // Give it a fixed width so they fit side-by-side
+      width: double.infinity, // Give it a fixed width so they fit side-by-side
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceDark,
@@ -176,24 +182,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 12),
               // Legend
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: sorted.take(3).map((e) => Row( // Showing top 3 only to keep it clean
-                    children: [
-                      CircleAvatar(
-                        radius: 3,
-                        backgroundColor: colorForCategory(e.key),
+                child: Wrap(
+                  spacing: 12,     // horizontal space between items
+                  runSpacing: 8,   // vertical space between rows
+                  children: sorted.map((e) {
+                    return SizedBox(
+                      width: 90, // 3 items per row (adjust if needed)
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 4,
+                            backgroundColor: colorForCategory(e.key),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              "${e.key} ${(e.value * 100).toStringAsFixed(0)}%",
+                              style: TextStyle(
+                                color: Colors.grey[400],
+                                fontSize: 11,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          "${e.key} ${(e.value * 100).toStringAsFixed(0)}%",
-                          style: TextStyle(color: Colors.grey[400], fontSize: 11),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  )).toList(),
+                    );
+                  }).toList(),
                 ),
               ),
             ],
