@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:http/http.dart';
+import 'package:http_parser/http_parser.dart';
 
 class WardrobeApi {
   static const String baseUrl = "http://10.0.2.2:8000";
@@ -88,5 +91,34 @@ class WardrobeApi {
     final data = jsonDecode(response.body);
 
     return data;
+  }
+
+  static Future<String> uploadAvatar({
+    required String userId,
+    required File imageFile,
+  }) async {
+    final uri = Uri.parse("$baseUrl/avatars/add");
+
+    final request = http.MultipartRequest('POST', uri);
+
+    // Add userId as a normal form field
+    request.fields['user_id'] = userId;
+
+    // Add image file
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'image', // must match backend
+        imageFile.path,
+        contentType: MediaType('image', 'png'),
+      ),
+    );
+
+    final response = await request.send();
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to upload avatar");
+    }
+
+    return await response.stream.bytesToString();
   }
 }
