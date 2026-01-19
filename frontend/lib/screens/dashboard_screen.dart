@@ -6,6 +6,7 @@ import '../widgets/wardrobe.dart';
 import '../services/local_storage_wardrobe.dart';
 import '../services/analytics_service.dart';
 import '../widgets/multi_segment_cirlce.dart';
+import '../screens/add_item_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -25,6 +26,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadAvatar();
     _loadWardrobe();
+  }
+
+  Future<void> _onAvatarActionSelected(_AvatarAction action) async {
+    switch (action) {
+      case _AvatarAction.changePhoto:
+        await _openCameraForAvatar();
+        break;
+    }
+  }
+
+  Future<void> _openCameraForAvatar() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AddItemScreen(),
+      ),
+    );
+
+    if (result != null && mounted) {
+      await LocalWardrobeStorage.saveAvatar(result);
+      _loadAvatar(); // refresca el avatar
+    }
   }
 
   Future<void> _loadWardrobe() async {
@@ -123,6 +146,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ---------------- AVATAR WIDGET ----------------
   Widget _buildAvatar() {
+    return PopupMenuButton<_AvatarAction>(
+      offset: const Offset(0, 50),
+      onSelected: _onAvatarActionSelected,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: _AvatarAction.changePhoto,
+          child: Row(
+            children: [
+              Icon(Icons.camera_alt, size: 18),
+              SizedBox(width: 8),
+              Text("Cambiar foto"),
+            ],
+          ),
+        ),
+      ],
+      child: _buildAvatarContent(),
+    );
+  }
+
+  Widget _buildAvatarContent() {
     if (_loadingAvatar) {
       return const CircleAvatar(
         radius: 36,
@@ -142,6 +188,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundImage: NetworkImage(_avatarUrl!),
     );
   }
+
+
 
   Widget _buildAnalyticsCard({
     required String title,
@@ -219,3 +267,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+enum _AvatarAction {
+    changePhoto,
+}
