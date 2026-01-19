@@ -117,7 +117,10 @@ class DataBaseService:
         # Upload the image
             with open(image_file, "rb") as f:
                 data = f.read()
-                response = self.supabase.storage.from_(IMAGE_BUCKET).upload(file_path_in_storage, data)
+                try:
+                    response = self.supabase.storage.from_(IMAGE_BUCKET).update(file_path_in_storage, data)
+                except Exception:
+                    response = self.supabase.storage.from_(IMAGE_BUCKET).upload(file_path_in_storage, data)
             
             print(response)
             

@@ -1,15 +1,13 @@
 from typing import List
 from uuid import UUID
+from fastapi import File, UploadFile
 from pydantic import BaseModel
 
 class APIClassifyClothingItem(BaseModel):
-    user_id: UUID
+    user_id: str
     image_path: str
 
-class APIAddAvatar(BaseModel):
-    user_id: UUID
-    image_path: str
 
 class APIGenerateOutfit(BaseModel):
-    user_id: UUID
+    user_id: str
     selected_items: List[str]
