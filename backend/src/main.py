@@ -1,6 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIAddAvatar, APIClassifyClothingItem, APIGenerateOutfit
+from models.api import APIClassifyClothingItem, APIGenerateOutfit
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
@@ -52,13 +52,12 @@ async def get_all_clothing_items(user_id: str):
     return clothes
 
 @app.post("/avatars/add")
-async def add_avatar(payload: APIAddAvatar):
-
-    # TODO: IMAGES NOT FROM LOCAL. WILL BE SEND VIA API AS BASE64 OR URL
+async def add_avatar(user_id: str = Form(...), image: UploadFile = File(...)):
+    print("Adding avatar for user:", user_id)
 
     service = AddAvatarService(
-        user_id=payload.user_id,
-        image_path=payload.image_path
+        user_id=user_id,
+        image=image
     )
     return service.add_avatar()
 

@@ -16,7 +16,7 @@ def image_to_data_uri(filename: str) -> str:
     print(base_dir)
     # Navigate to backend/images
     # If filename is absolute, this returns filename (ignoring base)
-    image_path = base_dir / ".." / ".." / ".." / "images" / filename
+    image_path = base_dir / ".." / ".." / ".." / filename
     image_path = image_path.resolve()
 
     print(image_path)
@@ -54,7 +54,7 @@ def uri_to_image(data_uri: str, output_filename: str) -> None:
     base_dir = Path(__file__).resolve().parent
 
     # Navigate to backend/images
-    image_path = base_dir / ".." / ".." / ".." / "images" / output_filename
+    image_path = base_dir / ".." / ".." / ".." / output_filename
     image_path = image_path.resolve()
 
     header, base64_data = data_uri.split(",", 1)  # split off the prefix
