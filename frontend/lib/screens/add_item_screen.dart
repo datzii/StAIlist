@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' show join;
+import '../services/to_png_service.dart';
+import '../services/wardrobe_api.dart';
 import '../widgets/glass_button.dart';
+import '../config/config.dart' as Config;
 import '../services/wardrobe_api.dart';
 import 'dart:convert';
 import 'review_item_screen.dart';
@@ -118,47 +121,49 @@ class _AddItemScreenState extends State<AddItemScreen> {
   }
 
   Future<void> _processPicture() async {
-    if (_capturedImage == null) return;
 
-    setState(() {
-      _isProcessing = true;
-    });
+    /// TODO: REFACTOR
+    // if (_capturedImage == null) return;
 
-    try {
-      const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1";
+    // setState(() {
+    //   _isProcessing = true;
+    // });
+
+    // try {
+    //   const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1";
       
-      final base64String = await _convertImageToBase64();
-      if (base64String == null) throw Exception("Failed to encode image");
+    //   final base64String = await _convertImageToBase64();
+    //   if (base64String == null) throw Exception("Failed to encode image");
       
-      // Perform Upload & Classification
-      final result = await WardrobeApi.addClothingItem(userId, base64String);
+    //   // Perform Upload & Classification
+    //   // final result = await WardrobeApi.addClothingItem(userId, base64String);
 
-      if (mounted) {
-        // Navigate to Review Screen with the result
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ReviewItemScreen(
-              clothingItem: result,
-              localImageBytes: _webImageBytes, // Shows instant preview if available
-            ),
-          )
-        );
-      }
-    } catch (e) {
-      print("Error uploading item: $e");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add item: $e')),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isProcessing = false;
-        });
-      }
-    }
+    //   if (mounted) {
+    //     // Navigate to Review Screen with the result
+    //     Navigator.push(
+    //       context,
+    //       MaterialPageRoute(
+    //         builder: (_) => ReviewItemScreen(
+    //           clothingItem: result,
+    //           localImageBytes: _webImageBytes, // Shows instant preview if available
+    //         ),
+    //       )
+    //     );
+    //   }
+    // } catch (e) {
+    //   print("Error uploading item: $e");
+    //   if (mounted) {
+    //     ScaffoldMessenger.of(context).showSnackBar(
+    //       SnackBar(content: Text('Failed to add item: $e')),
+    //     );
+    //   }
+    // } finally {
+    //   if (mounted) {
+    //     setState(() {
+    //       _isProcessing = false;
+    //     });
+    //   }
+    // }
   }
 
   void _retakePicture() {
