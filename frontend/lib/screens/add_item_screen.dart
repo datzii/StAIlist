@@ -107,63 +107,56 @@ class _AddItemScreenState extends State<AddItemScreen> {
     }
   }
 
-  Future<String?> _convertImageToBase64() async {
-    if (_capturedImage == null) return null;
-    
-    Uint8List bytes;
-    if (kIsWeb && _webImageBytes != null) {
-      bytes = _webImageBytes!;
-    } else {
-      bytes = await File(_capturedImage!.path).readAsBytes();
-    }
-    
-    return base64Encode(bytes);
-  }
-
   Future<void> _processPicture() async {
+    if (_capturedImage == null) return;
 
-    /// TODO: REFACTOR
-    // if (_capturedImage == null) return;
+    setState(() {
+      _isProcessing = true;
+    });
 
-    // setState(() {
-    //   _isProcessing = true;
-    // });
+    try {
 
-    // try {
-    //   const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1";
-      
-    //   final base64String = await _convertImageToBase64();
-    //   if (base64String == null) throw Exception("Failed to encode image");
-      
-    //   // Perform Upload & Classification
-    //   // final result = await WardrobeApi.addClothingItem(userId, base64String);
+      String? filePath;
+      File? imageFile;
 
-    //   if (mounted) {
-    //     // Navigate to Review Screen with the result
-    //     Navigator.push(
-    //       context,
-    //       MaterialPageRoute(
-    //         builder: (_) => ReviewItemScreen(
-    //           clothingItem: result,
-    //           localImageBytes: _webImageBytes, // Shows instant preview if available
-    //         ),
-    //       )
-    //     );
-    //   }
-    // } catch (e) {
-    //   print("Error uploading item: $e");
-    //   if (mounted) {
-    //     ScaffoldMessenger.of(context).showSnackBar(
-    //       SnackBar(content: Text('Failed to add item: $e')),
-    //     );
-    //   }
-    // } finally {
-    //   if (mounted) {
-    //     setState(() {
-    //       _isProcessing = false;
-    //     });
-    //   }
-    // }
+      if (kIsWeb && _webImageBytes != null) {
+        // For web, need to create a temporary file in memory
+        final bytes = _webImageBytes!;
+        final tempDir = await getTemporaryDirectory();
+        final tempFile = File('${tempDir.path}/avatar.png');
+        await tempFile.writeAsBytes(bytes);
+        imageFile = tempFile;
+      } else {
+        // On mobile, we can use the XFile path directly
+        imageFile = File(_capturedImage!.path);
+      }
+
+      imageFile = await convertToPng(imageFile);
+
+      // Call your API
+      final uploadedUrl = await WardrobeApi.uploadAvatar(
+        userId: Config.userId,
+        imageFile: imageFile,
+      );
+
+      if (mounted) {
+        // Return the uploaded image path or URL to previous screen
+        Navigator.pop(context, uploadedUrl);
+      }
+    } catch (e) {
+      print("Error uploading avatar: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to upload avatar: $e")),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+        });
+      }
+    }
   }
 
   void _retakePicture() {
@@ -176,27 +169,31 @@ class _AddItemScreenState extends State<AddItemScreen> {
   @override
   Widget build(BuildContext context) {
     // Check if camera is ready
-    final bool isCameraReady = _controller != null && _controller!.value.isInitialized;
+    if (_controller == null) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
-        children: [
-          // 1. CAMERA OR IMAGE PREVIEW
-          // If we have a captured image, show it.
-          if (_capturedImage != null)
-             Positioned.fill(
-                child: kIsWeb && _webImageBytes != null
-                    ? Image.memory(_webImageBytes!, fit: BoxFit.cover)
-                    : (!kIsWeb ? Image.file(File(_capturedImage!.path), fit: BoxFit.cover) : const SizedBox()),
-             )
-// ...
-          // If no image, show camera preview if available
-          else if (isCameraReady)
-            CameraPreview(_controller!)
-          // Otherwise show black screen or loading/unavailable message
-          else
-            const Center(child: Text("Camera not available", style: TextStyle(color: Colors.white))),
+        children: [// Mostrar cámara o preview de la foto
+          _capturedImage == null
+              ? FutureBuilder<void>(
+                  future: _initializeControllerFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.done) {
+                      return CameraPreview(_controller!);
+                    } else {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                  },
+                )
+              : Positioned.fill(
+                  child: Image.file(File(_capturedImage!.path), fit: BoxFit.cover),
+                ),
 
           // 2. UI OVERLAY (CONTROLS)
           SafeArea(
