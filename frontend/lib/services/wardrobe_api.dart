@@ -27,6 +27,34 @@ class WardrobeApi {
     }
   }
 
+  static Future<Map<String, dynamic>> addClothingItem({
+    required String userId,
+    required File imageFile,
+  }) async {
+    final uri = Uri.parse("$baseUrl/clothes/add");
+
+    final request = http.MultipartRequest('POST', uri);
+
+    request.fields['user_id'] = userId;
+
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'image', // must match FastAPI param name
+        imageFile.path,
+        contentType: MediaType('image', 'png'),
+      ),
+    );
+
+    final response = await request.send();
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to add clothing item");
+    }
+
+    final body = await response.stream.bytesToString();
+    return Map<String, dynamic>.from(jsonDecode(body));
+  }
+
   static Future<List<Map<String, dynamic>>> fetchOutfits(String userId) async {
     final response = await http.get(Uri.parse("$baseUrl/outfit/all/$userId"));
 
