@@ -30,15 +30,14 @@ async def healthcheck():
     return {"status": "up", "took_ms": "1ms"}
 
 @app.post("/clothes/add")
-async def classify_clothing_item(payload: APIClassifyClothingItem):
+async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = File(...)):
     """
     Classify a clothing item from an image path and return structured attributes.
     """
-    # TODO: IMAGES NOT FROM LOCAL. WILL BE SEND VIA API AS BASE64 OR URL
     # TODO: IMAGES VIA LIST
     service = ClassifyClothingItemService(
-        user_id=payload.user_id,              # ideally extracted from auth later
-        image_path=payload.image_path
+        user_id=user_id,
+        image=image
     )
 
     clothing_item = service.classify_clothing_item()
