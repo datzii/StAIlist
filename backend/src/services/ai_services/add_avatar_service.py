@@ -50,9 +50,8 @@ class AddAvatarService:
 
             avatar_service = GetAvatarService(self.user_id)
 
-            return {
-                "url": avatar_service.get_avatar()
-            }
+            return avatar_service.get_avatar()
+        
         except Exception as e:
             print(f"Failed to insert avatar {e}")
             raise
