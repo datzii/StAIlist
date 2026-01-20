@@ -6,7 +6,7 @@ import '../widgets/wardrobe.dart';
 import '../services/local_storage_wardrobe.dart';
 import '../services/analytics_service.dart';
 import '../widgets/multi_segment_cirlce.dart';
-import '../screens/add_item_screen.dart';
+import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -40,7 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(
-        builder: (_) => const AddItemScreen(),
+        builder: (_) => const AddAvatarScreen(),
       ),
     );
 
