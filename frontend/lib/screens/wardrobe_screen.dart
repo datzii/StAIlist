@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
 import '../services/local_storage_wardrobe.dart';
 import '../services/wardrobe_api.dart';
+import '../config/config.dart' as Config;
 
 // --- PANTALLA 4: WARDROBE (ARMARIO VIRTUAL) ---
 class AllItemsScreen extends StatefulWidget {
@@ -26,10 +27,8 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
   
   Future<void> _loadWardrobe() async {
     try {
-      // TODO: Get actual user ID from Auth provider
-      const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1"; 
       
-      final fetchedItems = await WardrobeApi.fetchWardrobe(userId);
+      final fetchedItems = await WardrobeApi.fetchWardrobe(Config.userId);
       
       // Update local storage for offline backup (optional)
       await LocalWardrobeStorage.saveWardrobe(fetchedItems);
@@ -381,11 +380,11 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Widget _buildItem(Map<String, dynamic> item, bool isHanging) {
     final bool hasImage = item['image_url'] != null;
-    final String type = item['type'] ?? '';
-    final bool isShoe = _isShoe(type);
+    // final String type = item['type'] ?? '';
+    // final bool isShoe = _isShoe(type);
 
     return Container(
-      width: isShoe ? 130 : 160,
+      width: 140,
       margin: const EdgeInsets.only(right: 12),
       child: Stack(
         alignment: Alignment.center,
@@ -414,8 +413,8 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
                  Hero(
                    tag: item['id'] ?? item['image_url'], // Unique tag for transition
                    child: Container(
-                      height: isShoe ? 120 : 200,
-                      width: double.infinity,
+                      height: 180,
+                      width: 140,
                       decoration: const BoxDecoration(
                         // No background color here! -> Transparency
                       ),
