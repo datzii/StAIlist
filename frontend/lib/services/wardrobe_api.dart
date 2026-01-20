@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
@@ -114,11 +115,13 @@ class WardrobeApi {
     );
 
     final response = await request.send();
+    debugPrint("Upload Avatar Response Status: $response");
 
     if (response.statusCode != 200) {
       throw Exception("Failed to upload avatar");
     }
 
-    return await response.stream.bytesToString();
+    final body = await response.stream.bytesToString();
+    return jsonDecode(body) as String;
   }
 }
