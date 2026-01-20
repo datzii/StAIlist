@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' show join;
+import '../services/local_storage_wardrobe.dart';
 import '../services/to_png_service.dart';
 import '../services/wardrobe_api.dart';
 import '../widgets/glass_button.dart';
@@ -123,7 +124,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
         // For web, need to create a temporary file in memory
         final bytes = _webImageBytes!;
         final tempDir = await getTemporaryDirectory();
-        final tempFile = File('${tempDir.path}/avatar.png');
+        final tempFile = File('${tempDir.path}/clothes.png');
         await tempFile.writeAsBytes(bytes);
         imageFile = tempFile;
       } else {
@@ -134,20 +135,37 @@ class _AddItemScreenState extends State<AddItemScreen> {
       imageFile = await convertToPng(imageFile);
 
       // Call your API
-      final uploadedUrl = await WardrobeApi.uploadAvatar(
+      final clothingItem = await WardrobeApi.addClothingItem(
         userId: Config.userId,
         imageFile: imageFile,
       );
 
-      if (mounted) {
-        // Return the uploaded image path or URL to previous screen
-        Navigator.pop(context, uploadedUrl);
-      }
+      // Load existing wardrobe
+      final existingWardrobe = await LocalWardrobeStorage.loadWardrobe() ?? [];
+      existingWardrobe.add(clothingItem);
+
+      // Save updated wardrobe locally
+      await LocalWardrobeStorage.saveWardrobe(existingWardrobe);
+
+      if (!mounted) return;
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReviewItemScreen(
+            clothingItem: clothingItem,
+            localImageBytes: _webImageBytes,
+          ),
+        ),
+      );
+
+      // After review screen closes, return to wardrobe
+      Navigator.pop(context);
     } catch (e) {
-      print("Error uploading avatar: $e");
+      print("Error uploading clothing item: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to upload avatar: $e")),
+          SnackBar(content: Text("Failed to upload clothing item: $e")),
         );
       }
     } finally {
