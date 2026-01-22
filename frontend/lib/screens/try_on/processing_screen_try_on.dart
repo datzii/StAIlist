@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../config/config.dart' as Config;
-import '../services/wardrobe_api.dart';
+import '../../config/config.dart' as Config;
+import '../../services/wardrobe_api.dart';
 
 class ProcessingScreen extends StatefulWidget {
   final List<String> selectedItems;

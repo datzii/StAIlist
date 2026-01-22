@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
-import '../services/local_storage_wardrobe.dart';
-import '../services/wardrobe_api.dart';
-import '../config/config.dart' as Config;
+import '../../services/local_storage_wardrobe.dart';
+import '../../services/wardrobe_api.dart';
+import '../../config/config.dart' as Config;
+import 'wardrobe_item_detail_screen.dart';
 
 // --- PANTALLA 4: WARDROBE (ARMARIO VIRTUAL) ---
 class AllItemsScreen extends StatefulWidget {
@@ -251,11 +252,9 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     String title,
     List<Map<String, dynamic>> items,
   ) {
-    // Determine shelf type
     final firstType = items.isNotEmpty ? items.first['type'].toString() : '';
     final bool isHangingShelf = _isHanging(firstType) || title == 'Hanging';
-    
-    // Aesthetic Constants
+
     const double shelfHeight = 320;
     const double shoeShelfHeight = 220;
 
@@ -272,17 +271,17 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
               Text(
                 title.toUpperCase(),
                 style: const TextStyle(
-                  fontSize: 14, 
-                  fontWeight: FontWeight.w600, 
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                   color: Color(0xFF8D6E63),
-                  letterSpacing: 2.0
+                  letterSpacing: 2.0,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 items.length.toString(),
                 style: TextStyle(
-                  fontSize: 14, 
+                  fontSize: 14,
                   color: Colors.grey.shade400,
                 ),
               ),
@@ -309,16 +308,14 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             borderRadius: BorderRadius.circular(12),
             child: Stack(
               children: [
-                 // 1. BACKGROUND TEXTURE (Subtle)
-                 Positioned.fill(
-                   child: Container(
-                     color: const Color(0xFFFDFBF9), // Premium Cream
-                   ),
-                 ),
+                // Background color
+                Positioned.fill(
+                  child: Container(color: const Color(0xFFFDFBF9)),
+                ),
 
-                 // 2. HANGING ROD (Chrome Gradient)
-                 if (isHangingShelf)
-                 Positioned(
+                // Hanging rod
+                if (isHangingShelf)
+                  Positioned(
                     top: 60,
                     left: 0,
                     right: 0,
@@ -330,46 +327,58 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
                           end: Alignment.bottomCenter,
                           colors: [
                             Colors.grey.shade400,
-                            Colors.grey.shade100, // Highlight
+                            Colors.grey.shade100,
                             Colors.grey.shade300,
-                            Colors.grey.shade500, // Shadow
+                            Colors.grey.shade500,
                           ],
-                          stops: const [0.0, 0.4, 0.6, 1.0]
+                          stops: const [0.0, 0.4, 0.6, 1.0],
                         ),
                         boxShadow: const [
-                          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 3))
-                        ]
+                          BoxShadow(
+                            color: Colors.black12,
+                            blurRadius: 4,
+                            offset: Offset(0, 3),
+                          )
+                        ],
                       ),
                     ),
-                 ),
+                  ),
 
-                 // 3. ITEMS
-                 Positioned.fill(
-                   child: ListView.builder(
-                     scrollDirection: Axis.horizontal,
-                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                     itemCount: items.length,
-                     itemBuilder: (context, index) {
-                       return _buildItem(items[index], isHangingShelf);
-                     },
-                   ),
-                 ),
+                // SHELF FLOOR
+                if (!isHangingShelf)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 12,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFEFEBE9), Color(0xFFD7CCC8)],
+                        ),
+                      ),
+                    ),
+                  ),
 
-                 // 4. SHELF FLOOR (Bottom Board)
-                 if (!isHangingShelf)
-                 Positioned(
-                   bottom: 0,
-                   left: 0,
-                   right: 0,
-                   child: Container(
-                     height: 12,
-                     decoration: const BoxDecoration(
-                       gradient: LinearGradient(
-                         colors: [Color(0xFFEFEBE9), Color(0xFFD7CCC8)],
-                       )
-                     ),
-                   ),
-                 )
+                // ITEMS: Horizontal scroll
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      height: isHangingShelf ? shelfHeight : shoeShelfHeight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: items
+                              .map((item) => _buildItem(item, isHangingShelf))
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -378,77 +387,74 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     );
   }
 
+  // Inside _buildItem, wrap the existing content:
   Widget _buildItem(Map<String, dynamic> item, bool isHanging) {
     final bool hasImage = item['image_url'] != null;
-    // final String type = item['type'] ?? '';
-    // final bool isShoe = _isShoe(type);
 
-    return Container(
-      width: 140,
-      margin: const EdgeInsets.only(right: 12),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // MECHANISM TO HANG
-          if (isHanging)
-          Positioned(
-            top: 42, // Hooks onto the rod at y=60 (approx center 66)
-            child: Icon(
-              Icons.checkroom_rounded, // Use rounded checker if possible, or standard
-              color: Colors.grey.shade500,
-              size: 32,
-            )
-          ),
-
-          // THE GARMENT
-          Padding(
-            padding: EdgeInsets.only(
-              top: isHanging ? 70 : 0, 
-              bottom: isHanging ? 0 : 12
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WardrobeItemDetailScreen(
+              item: item,
+              onDelete: () async {
+                // Call your backend to delete
+                await WardrobeApi.deleteClothingItem(userId: Config.userId, clothingItemId: item['id']);
+                setState(() {
+                  allItems.removeWhere((i) => i['id'] == item['id']);
+                });
+              },
             ),
-            child: Column(
-              mainAxisAlignment: isHanging ? MainAxisAlignment.start : MainAxisAlignment.end,
-              children: [
-                 // IMAGE
-                 Hero(
-                   tag: item['id'] ?? item['image_url'], // Unique tag for transition
-                   child: Container(
+          ),
+        );
+      },
+      child: Container(
+        width: 140,
+        margin: const EdgeInsets.only(right: 12),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (isHanging)
+              Positioned(
+                top: 42,
+                child: Icon(Icons.checkroom_rounded, color: Colors.grey.shade500, size: 32),
+              ),
+            Padding(
+              padding: EdgeInsets.only(top: isHanging ? 70 : 0, bottom: isHanging ? 0 : 12),
+              child: Column(
+                mainAxisAlignment: isHanging ? MainAxisAlignment.start : MainAxisAlignment.end,
+                children: [
+                  Hero(
+                    tag: item['id'] ?? item['image_url'],
+                    child: Container(
                       height: 180,
                       width: 140,
-                      decoration: const BoxDecoration(
-                        // No background color here! -> Transparency
+                      child: hasImage
+                          ? Image.network(item['image_url'], fit: BoxFit.contain)
+                          : Opacity(
+                              opacity: 0.3,
+                              child: Icon(Icons.checkroom, size: 40, color: Colors.brown.shade200),
+                            ),
+                    ),
+                  ),
+                  if (!isHanging)
+                    Container(
+                      height: 4,
+                      width: 80,
+                      margin: const EdgeInsets.only(top: 4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(100),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8, spreadRadius: 2)],
                       ),
-                      child: hasImage 
-                        ? Image.network(
-                            item['image_url'],
-                            fit: BoxFit.contain,
-                            // Ensure transparent parts are respected
-                          )
-                        : Opacity(
-                            opacity: 0.3, 
-                            child: Icon(Icons.checkroom, size: 40, color: Colors.brown.shade200)
-                          ),
-                   ),
-                 ),
-                 
-                 // SHADOW (Grounding)
-                 if (!isHanging)
-                 Container(
-                   height: 4,
-                   width: 80,
-                   margin: const EdgeInsets.only(top: 4),
-                   decoration: BoxDecoration(
-                     borderRadius: BorderRadius.circular(100),
-                     boxShadow: [
-                       BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8, spreadRadius: 2)
-                     ]
-                   ),
-                 )
-              ],
-            ),
-          )
-        ],
+                    ),
+                ],
+              ),
+            )
+          ],
+        ),
       ),
     );
   }
+
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import '../config/config.dart';
-import 'dashboard_screen.dart';
-import 'tryon_screen.dart';
-import 'add_item_screen.dart';
+import 'dashboard_wardrobe/dashboard_screen.dart';
+import 'try_on/tryon_screen.dart';
+import 'dashboard_wardrobe/add_item_screen.dart';
 
 // --- NAVEGACIÓ PRINCIPAL I BOTTOM BAR ---
 class MainNavigationScreen extends StatefulWidget {

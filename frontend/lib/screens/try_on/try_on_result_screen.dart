@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
-import '../config/config.dart';
+import '../../config/config.dart';
 import 'processing_screen_try_on.dart';
 
 // --- PANTALLA DE RESULTADO FINAL ---

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../config/config.dart';
-import '../config/config.dart' as Config;
-import '../services/wardrobe_api.dart';
+import '../../config/config.dart';
+import '../../config/config.dart' as Config;
+import '../../services/wardrobe_api.dart';
 import 'processing_screen_try_on.dart';
-import '../services/local_storage_wardrobe.dart';
+import '../../services/local_storage_wardrobe.dart';
 
 class TryOnScreen extends StatefulWidget {
   const TryOnScreen({super.key});

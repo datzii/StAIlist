@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:typed_data';
-import '../widgets/glass_button.dart';
+import '../../widgets/glass_button.dart';
 
 class ReviewItemScreen extends StatefulWidget {
   final Map<String, dynamic> clothingItem;
@@ -110,7 +110,6 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                           // TODO: If fields changed, call update API (not implemented yet).
                           // For now, simply close and go to Wardrobe since it's already "saved" by the initial call.
                           Navigator.pop(context); // Close Review
-                          Navigator.pop(context); // Close Add Screen (returns to Wardrobe)
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFA67B5B),
@@ -133,6 +132,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
   Widget _buildTextField(String label, TextEditingController controller) {
     return TextField(
       controller: controller,
+      style: const TextStyle(color: Colors.brown),
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

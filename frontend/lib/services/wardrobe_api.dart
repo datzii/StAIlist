@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
 
 class WardrobeApi {
-  static const String baseUrl = "http://10.0.2.2:8000";
+  static const String baseUrl = "http://localhost:8000";
 
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
     final response = await http.get(Uri.parse("$baseUrl/clothes/all/$userId"));
@@ -27,7 +28,7 @@ class WardrobeApi {
     }
   }
 
-  static Future<Map<String, dynamic>> addClothingItem({
+  static Future<Map<String, dynamic>> addClothingItemMobile({
     required String userId,
     required File imageFile,
   }) async {
@@ -53,6 +54,48 @@ class WardrobeApi {
 
     final body = await response.stream.bytesToString();
     return Map<String, dynamic>.from(jsonDecode(body));
+  }
+
+  static Future<Map<String, dynamic>> addClothingItemWeb({
+    required String userId,
+    required Uint8List bytes,
+  }) async {
+    final uri = Uri.parse("$baseUrl/clothes/add");
+
+    final request = http.MultipartRequest('POST', uri);
+
+    request.fields['user_id'] = userId;
+
+    request.files.add(
+      await http.MultipartFile.fromBytes(
+        'image', // must match FastAPI param name
+        bytes,
+        filename: 'clothes.png',
+        contentType: MediaType('image', 'png'),
+      ),
+    );
+
+    final response = await request.send();
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to add clothing item");
+    }
+
+    final body = await response.stream.bytesToString();
+    return Map<String, dynamic>.from(jsonDecode(body));
+  }
+
+  static Future<void> deleteClothingItem({
+    required String userId,
+    required String clothingItemId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse("$baseUrl/clothes/delete/$userId/$clothingItemId"),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to delete clothing item");
+    }
   }
 
   static Future<List<Map<String, dynamic>>> fetchOutfits(String userId) async {
@@ -122,7 +165,7 @@ class WardrobeApi {
     return data;
   }
 
-  static Future<String> uploadAvatar({
+  static Future<String> uploadAvatarMobile({
     required String userId,
     required File imageFile,
   }) async {
@@ -138,6 +181,38 @@ class WardrobeApi {
       await http.MultipartFile.fromPath(
         'image', // must match backend
         imageFile.path,
+        contentType: MediaType('image', 'png'),
+      ),
+    );
+
+    final response = await request.send();
+    debugPrint("Upload Avatar Response Status: $response");
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to upload avatar");
+    }
+
+    final body = await response.stream.bytesToString();
+    return jsonDecode(body) as String;
+  }
+
+  static Future<String> uploadAvatarWeb({
+    required String userId,
+    required Uint8List bytes,
+  }) async {
+    final uri = Uri.parse("$baseUrl/avatars/add");
+
+    final request = http.MultipartRequest('POST', uri);
+
+    // Add userId as a normal form field
+    request.fields['user_id'] = userId;
+
+    // Add image file
+    request.files.add(
+      await http.MultipartFile.fromBytes(
+        'image', // must match backend
+        bytes,
+        filename: 'avatar.png',
         contentType: MediaType('image', 'png'),
       ),
     );
