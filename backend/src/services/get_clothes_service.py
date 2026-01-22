@@ -8,15 +8,15 @@ class GetClothesService:
         self.user_id = user_id
         self.bucket_name = IMAGE_BUCKET
         self.table = "clothing_items"
+        self.db = DataBaseService()
 
     def get_all_clothes(self):
         """
         Retrieves all clothing items for the specified user.
         """
         try:
-            db = DataBaseService()
 
-            data = db.supabase.table(self.table).select(
+            data = self.db.supabase.table(self.table).select(
                     "id, image_url, type, color, material, season"
                 ).eq("user_id", self.user_id).execute()
             print(data)
@@ -27,7 +27,7 @@ class GetClothesService:
             result = []
             for item in items:
                 # Replace 'your-bucket-name' with your actual bucket name
-                temp_url = db.supabase.storage.from_(self.bucket_name).create_signed_url(item["image_url"], 7200)
+                temp_url = self.db.supabase.storage.from_(self.bucket_name).create_signed_url(item["image_url"], 7200)
                 temp_url = temp_url['signedURL']
                 result.append({
                     "id": item["id"],
@@ -49,9 +49,7 @@ class GetClothesService:
         Retrieves a specific clothing item by its ID for the specified user.
         """
         try:
-            db = DataBaseService()
-
-            data = db.supabase.table(self.table).select(
+            data = self.db.supabase.table(self.table).select(
                     "id, image_url, type, color, material, season"
                 ).eq("user_id", self.user_id).eq("id", item_id).execute()
             print(data)
@@ -63,7 +61,7 @@ class GetClothesService:
             item = items[0]
 
             # Generate temporary URL for image (assuming it is in Supabase Storage bucket)
-            temp_url = db.supabase.storage.from_(self.bucket_name).create_signed_url(item["image_url"], 7200)
+            temp_url = self.db.supabase.storage.from_(self.bucket_name).create_signed_url(item["image_url"], 7200)
             temp_url = temp_url['signedURL']
             print("Temporary URL:", temp_url)
             result = {
@@ -80,3 +78,43 @@ class GetClothesService:
 
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+        
+    def delete_clothing_item(self, clothing_item_id: str) -> None:
+        try:
+            # 1. Retrieve the item to validate ownership
+            response = (
+                self.db.supabase
+                .table(self.table)
+                .select("id, image_url")
+                .eq("id", clothing_item_id)
+                .eq("user_id", self.user_id)
+                .single()
+                .execute()
+            )
+            
+            item = response.data
+            if not item:
+                raise HTTPException(status_code=404, detail="Clothing item not found")
+
+            # 2. Delete the image from storage if it exists
+            image_path = item.get("image_url")
+            if image_path:
+                self.db.supabase.storage.from_(self.bucket_name).remove([image_path])
+
+            # 3. Delete the database record
+            (
+                self.db.supabase
+                .table(self.table)
+                .delete()
+                .eq("id", clothing_item_id)
+                .eq("user_id", self.user_id)
+                .execute()
+            )
+
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to delete clothing item: {exc}"
+            ) from exc
