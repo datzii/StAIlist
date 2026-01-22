@@ -39,9 +39,7 @@ async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = F
         user_id=user_id,
         image=image
     )
-
     clothing_item = service.classify_clothing_item()
-
     return clothing_item
 
 @app.get("/clothes/all/{user_id}")
@@ -49,6 +47,12 @@ async def get_all_clothing_items(user_id: str):
     service = GetClothesService(user_id=user_id)
     clothes = service.get_all_clothes()
     return clothes
+
+@app.delete("/clothes/delete/{user_id}/{clothing_item_id}")
+async def delete_clothing_item(user_id: str, clothing_item_id: str):
+    service = GetClothesService(user_id=user_id)
+    service.delete_clothing_item(clothing_item_id)
+    return {"status": "deleted"}
 
 @app.post("/avatars/add")
 async def add_avatar(user_id: str = Form(...), image: UploadFile = File(...)):
