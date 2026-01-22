@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-//import 'package:google_fonts/google_fonts.dart';
-import 'dart:ui'; // Per a l'efecte de vidre (blur)
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
 import '../../config/config.dart' as Config;
 import 'wardrobe_item_detail_screen.dart';
 
-// --- PANTALLA 4: WARDROBE (ARMARIO VIRTUAL) ---
 class AllItemsScreen extends StatefulWidget {
   const AllItemsScreen({super.key});
 
@@ -15,8 +12,7 @@ class AllItemsScreen extends StatefulWidget {
 }
 
 class _AllItemsScreenState extends State<AllItemsScreen> {
-  // 1. Estado para el filtro actual
-  String _selectedFilter = 'Type'; // 'Type', 'Color', 'Season'
+  String _selectedFilter = 'Type';
   List<Map<String, dynamic>> allItems = [];
   bool _loading = true;
 
@@ -25,15 +21,11 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     super.initState();
     _loadWardrobe();
   }
-  
+
   Future<void> _loadWardrobe() async {
     try {
-      
       final fetchedItems = await WardrobeApi.fetchWardrobe(Config.userId);
-      
-      // Update local storage for offline backup (optional)
       await LocalWardrobeStorage.saveWardrobe(fetchedItems);
-
       if (mounted) {
         setState(() {
           allItems = fetchedItems;
@@ -41,8 +33,6 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
         });
       }
     } catch (e) {
-      print("Error loading wardrobe: $e");
-      // Fallback to local storage if API fails
       final stored = await LocalWardrobeStorage.loadWardrobe();
       if (mounted) {
         setState(() {
@@ -53,13 +43,10 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     }
   }
 
-  // ---------- GROUPING LOGIC ----------
   Map<String, List<Map<String, dynamic>>> _getGroupedItems() {
     final Map<String, List<Map<String, dynamic>>> groups = {};
-
     for (final item in allItems) {
       late String key;
-
       switch (_selectedFilter) {
         case 'Type':
           key = item['type'];
@@ -71,18 +58,26 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
           key = item['season'];
           break;
       }
-
       groups.putIfAbsent(key, () => []);
       groups[key]!.add(item);
     }
-
     return groups;
   }
 
-  // Orden específico para el modo "Tipo" (Armario físico: Abrigos arriba, zapatos abajo)
   List<String> _getSortedKeys(List<String> keys) {
     keys.sort();
     return keys;
+  }
+
+  bool _isHanging(String type) {
+    final t = type.toLowerCase();
+    return ['shirt', 'jacket', 'coat', 'dress', 'hoodie', 'blazer', 'top']
+        .contains(t);
+  }
+
+  bool _isShoe(String type) {
+    final t = type.toLowerCase();
+    return ['shoes', 'sneakers', 'boots'].contains(t);
   }
 
   @override
@@ -97,22 +92,20 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     final sortedKeys = _getSortedKeys(groupedItems.keys.toList());
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F3E8), // Warm/Woody White to match shelving
+      backgroundColor: const Color(0xFFF7F3E8),
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(),
             _buildFilterBar(),
             Expanded(
-              child: ListView.builder(
+              child: ListView.separated(
                 padding: const EdgeInsets.only(bottom: 40),
+                separatorBuilder: (_, __) => const SizedBox(height: 20),
                 itemCount: sortedKeys.length,
                 itemBuilder: (context, index) {
                   final category = sortedKeys[index];
-                  return _buildWardrobeShelf(
-                    category,
-                    groupedItems[category]!,
-                  );
+                  return _buildShelf(category, groupedItems[category]!);
                 },
               ),
             ),
@@ -122,10 +115,9 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     );
   }
 
-  // ---------- HEADER ----------
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
           IconButton(
@@ -139,10 +131,10 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
               const Text(
                 "The Wardrobe",
                 style: TextStyle(
-                  fontSize: 20,
-                  fontFamily: 'Serif',
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Colors.brown
+                  color: Colors.brown,
+                  fontFamily: 'Serif',
                 ),
               ),
               Text(
@@ -160,21 +152,18 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     );
   }
 
-  // ---------- FILTER BAR ----------
   Widget _buildFilterBar() {
     return Container(
       height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: Colors.white,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Text(
             "ORGANIZE:",
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: Colors.brown,
-              letterSpacing: 1.2
+              color: Colors.brown.shade700,
             ),
           ),
           const SizedBox(width: 12),
@@ -182,11 +171,11 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                _buildFilterButton("Type", Icons.checkroom),
+                _filterButton("Type", Icons.checkroom),
                 const SizedBox(width: 10),
-                _buildFilterButton("Color", Icons.palette),
+                _filterButton("Color", Icons.palette),
                 const SizedBox(width: 10),
-                _buildFilterButton("Season", Icons.wb_sunny),
+                _filterButton("Season", Icons.wb_sunny),
               ],
             ),
           ),
@@ -195,35 +184,30 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     );
   }
 
-  Widget _buildFilterButton(String label, IconData icon) {
-    final bool isSelected = _selectedFilter == label;
-
+  Widget _filterButton(String label, IconData icon) {
+    final bool selected = _selectedFilter == label;
     return GestureDetector(
       onTap: () => setState(() => _selectedFilter = label),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFA67B5B) : Colors.white,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.grey.shade300,
-          ),
-          boxShadow: isSelected ? [BoxShadow(color: const Color(0xFFA67B5B).withOpacity(0.4), blurRadius: 4, offset: const Offset(0, 2))] : null,
+          color: selected ? const Color(0xFFA67B5B) : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: selected ? Colors.transparent : Colors.grey.shade300),
+          boxShadow: selected
+              ? [BoxShadow(color: const Color(0xFFA67B5B).withOpacity(0.4), blurRadius: 5, offset: const Offset(0, 2))]
+              : [],
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? Colors.white : Colors.black87,
-            ),
+            Icon(icon, size: 16, color: selected ? Colors.white : Colors.black87),
             const SizedBox(width: 6),
             Text(
               label.toUpperCase(),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? Colors.white : Colors.black87,
+                color: selected ? Colors.white : Colors.black87,
               ),
             ),
           ],
@@ -232,41 +216,19 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     );
   }
 
-  // ---------- HELPER: Categorize Item Type ----------
-  bool _isHanging(String type) {
-    final t = type.toLowerCase();
-    return t == 'shirt' ||
-        t == 'jacket' ||
-        t == 'coat' ||
-        t == 'dress' ||
-        t == 'hoodie' ||
-        t == 'blazer' ||
-        t == 'top';
-  }
-
-  bool _isShoe(String type) {
-    return type.toLowerCase() == 'shoes' || type.toLowerCase() == 'sneakers' || type.toLowerCase() == 'boots';
-  }
-
-  Widget _buildWardrobeShelf(
-    String title,
-    List<Map<String, dynamic>> items,
-  ) {
-    final firstType = items.isNotEmpty ? items.first['type'].toString() : '';
-    final bool isHangingShelf = _isHanging(firstType) || title == 'Hanging';
-
-    const double shelfHeight = 320;
-    const double shoeShelfHeight = 220;
+  Widget _buildShelf(String title, List<Map<String, dynamic>> items) {
+    final firstType = items.first['type'] ?? '';
+    final bool isHanging = _isHanging(firstType);
+    final double shelfHeight = isHanging ? 300 : 220;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ---- SECTION TITLE ----
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              Container(width: 4, height: 16, color: const Color(0xFFD7CCC8)),
+              Container(width: 4, height: 18, color: const Color(0xFFD7CCC8)),
               const SizedBox(width: 8),
               Text(
                 title.toUpperCase(),
@@ -288,109 +250,24 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             ],
           ),
         ),
-
-        // ---- SHELF CONTAINER ----
-        Container(
-          height: isHangingShelf ? shelfHeight : shoeShelfHeight,
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 15,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Stack(
-              children: [
-                // Background color
-                Positioned.fill(
-                  child: Container(color: const Color(0xFFFDFBF9)),
-                ),
-
-                // Hanging rod
-                if (isHangingShelf)
-                  Positioned(
-                    top: 60,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 12,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.grey.shade400,
-                            Colors.grey.shade100,
-                            Colors.grey.shade300,
-                            Colors.grey.shade500,
-                          ],
-                          stops: const [0.0, 0.4, 0.6, 1.0],
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 4,
-                            offset: Offset(0, 3),
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-
-                // SHELF FLOOR
-                if (!isHangingShelf)
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 12,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFEFEBE9), Color(0xFFD7CCC8)],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // ITEMS: Horizontal scroll
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: SizedBox(
-                      height: isHangingShelf ? shelfHeight : shoeShelfHeight,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: items
-                              .map((item) => _buildItem(item, isHangingShelf))
-                              .toList(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: shelfHeight,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: items.length,
+            itemBuilder: (_, index) => _buildItem(items[index]),
           ),
         ),
       ],
     );
   }
 
-  // Inside _buildItem, wrap the existing content:
-  Widget _buildItem(Map<String, dynamic> item, bool isHanging) {
+  Widget _buildItem(Map<String, dynamic> item) {
     final bool hasImage = item['image_url'] != null;
-
+    final bool isHanging = _isHanging(item['type'] ?? '');
+    
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -399,7 +276,6 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             builder: (_) => WardrobeItemDetailScreen(
               item: item,
               onDelete: () async {
-                // Call your backend to delete
                 await WardrobeApi.deleteClothingItem(userId: Config.userId, clothingItemId: item['id']);
                 setState(() {
                   allItems.removeWhere((i) => i['id'] == item['id']);
@@ -412,49 +288,38 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
       child: Container(
         width: 140,
         margin: const EdgeInsets.only(right: 12),
-        child: Stack(
-          alignment: Alignment.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
             if (isHanging)
-              Positioned(
-                top: 42,
-                child: Icon(Icons.checkroom_rounded, color: Colors.grey.shade500, size: 32),
+              Container(
+                height: 40,
+                child: Icon(Icons.checkroom_rounded, size: 32, color: Colors.grey.shade500),
               ),
-            Padding(
-              padding: EdgeInsets.only(top: isHanging ? 70 : 0, bottom: isHanging ? 0 : 12),
-              child: Column(
-                mainAxisAlignment: isHanging ? MainAxisAlignment.start : MainAxisAlignment.end,
-                children: [
-                  Hero(
-                    tag: item['id'] ?? item['image_url'],
-                    child: Container(
-                      height: 180,
-                      width: 140,
-                      child: hasImage
-                          ? Image.network(item['image_url'], fit: BoxFit.contain)
-                          : Opacity(
-                              opacity: 0.3,
-                              child: Icon(Icons.checkroom, size: 40, color: Colors.brown.shade200),
-                            ),
-                    ),
+            Expanded(
+              child: Hero(
+                tag: item['id'] ?? item['image_url'],
+                child: Container(
+                  margin: EdgeInsets.only(top: isHanging ? 10 : 0),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 6, offset: const Offset(0, 4))
+                    ],
                   ),
-                  if (!isHanging)
-                    Container(
-                      height: 4,
-                      width: 80,
-                      margin: const EdgeInsets.only(top: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(100),
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8, spreadRadius: 2)],
-                      ),
-                    ),
-                ],
+                  child: hasImage
+                      ? Image.network(item['image_url'], fit: BoxFit.contain)
+                      : Opacity(
+                          opacity: 0.3,
+                          child: Icon(Icons.checkroom, size: 50, color: Colors.brown.shade200),
+                        ),
+                ),
               ),
-            )
+            ),
           ],
         ),
       ),
     );
   }
-
 }
