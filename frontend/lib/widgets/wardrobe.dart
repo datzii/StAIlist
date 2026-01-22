@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
-import '../screens/wardrobe_screen.dart';
+import '../screens/dashboard_wardrobe/wardrobe_screen.dart';
 import '../services/local_storage_wardrobe.dart';
 
 

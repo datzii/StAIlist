@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
-import '../config/config.dart';
-import '../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
-import '../widgets/wardrobe.dart';
-import '../services/local_storage_wardrobe.dart';
-import '../services/analytics_service.dart';
-import '../widgets/multi_segment_cirlce.dart';
+import '../../config/config.dart';
+import '../../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
+import '../../widgets/wardrobe.dart';
+import '../../services/local_storage_wardrobe.dart';
+import '../../services/analytics_service.dart';
+import '../../widgets/multi_segment_cirlce.dart';
 import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {

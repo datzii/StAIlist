@@ -6,14 +6,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' show join;
-import '../services/local_storage_wardrobe.dart';
-import '../services/to_png_service.dart';
-import '../services/wardrobe_api.dart';
-import '../widgets/glass_button.dart';
-import '../config/config.dart' as Config;
-import '../services/wardrobe_api.dart';
+import '../../services/local_storage_wardrobe.dart';
+import '../../services/to_png_service.dart';
+import '../../services/wardrobe_api.dart';
+import '../../widgets/glass_button.dart';
+import '../../config/config.dart' as Config;
+import '../../services/wardrobe_api.dart';
 import 'dart:convert';
-import 'review_item_screen.dart';
+import '../dashboard_wardrobe/review_item_screen.dart';
 
 // TODO: Call API when photo is accepted to upload and classify
 
@@ -135,7 +135,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
       imageFile = await convertToPng(imageFile);
 
       // Call your API
-      final clothingItem = await WardrobeApi.addClothingItem(
+      final clothingItem = await WardrobeApi.addClothingItemMobile(
         userId: Config.userId,
         imageFile: imageFile,
       );
