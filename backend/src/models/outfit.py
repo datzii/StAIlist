@@ -1,13 +1,37 @@
-from datetime import datetime, timezone
-
-from pydantic import BaseModel
-from realtime import Field
+from enum import Enum
+from typing import Literal
 from uuid import UUID, uuid4
+from datetime import datetime, timezone
+from pydantic import BaseModel, Field
 
+# --- OCCASIONS ---
+class Occasion(str, Enum):
+    casual = "casual"
+    formal = "formal"
+    business = "business"
+    party = "party"
+    workout = "workout"
+    beach = "beach"
+    sleepwear = "sleepwear"
+    travel = "travel"
+    date = "date"
+    wedding = "wedding"
 
+# --- WEATHER CONTEXT ---
+class WeatherContext(str, Enum):
+    sunny = "sunny"
+    rainy = "rainy"
+    snowy = "snowy"
+    windy = "windy"
+    cloudy = "cloudy"
+    hot = "hot"
+    cold = "cold"
+    mild = "mild"
+
+# --- OUTFIT MODELS ---
 class AIOutfit(BaseModel):
-    occasion: str
-    weather_context: str
+    occasion: Occasion
+    weather_context: WeatherContext
 
 class Outfit(AIOutfit):
     id: UUID = Field(default_factory=uuid4)
