@@ -11,3 +11,9 @@ class APIClassifyClothingItem(BaseModel):
 class APIGenerateOutfit(BaseModel):
     user_id: str
     selected_items: List[str]
+
+class APIUpdateClothingItem(BaseModel):
+    type: str
+    color: str
+    season: str
+    material: str

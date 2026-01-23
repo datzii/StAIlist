@@ -1,5 +1,6 @@
 from fastapi.exceptions import HTTPException
 from common.config import IMAGE_BUCKET
+from models.api import APIUpdateClothingItem
 from services.database_service import DataBaseService
 
 class GetClothesService:
@@ -117,4 +118,36 @@ class GetClothesService:
             raise HTTPException(
                 status_code=500,
                 detail=f"Failed to delete clothing item: {exc}"
+            ) from exc
+
+    def update_clothing_item(self, clothing_item_id: str, payload: APIUpdateClothingItem) -> dict:
+        try:
+            # Update the clothing item with new attributes
+            print("Updating clothing item:", clothing_item_id, "with payload:", payload)
+            response = (
+                self.db.supabase
+                .table(self.table)
+                .update({
+                    "type": payload.type,
+                    "color": payload.color,
+                    "season": payload.season,
+                    "material": payload.material
+                })
+                .eq("id", clothing_item_id)
+                .eq("user_id", self.user_id)
+                .execute()
+            )
+            print(response)
+            updated_item = response.data
+            if not updated_item:
+                raise HTTPException(status_code=404, detail="Clothing item not found")
+
+            return updated_item[0]
+
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to update clothing item: {exc}"
             ) from exc
