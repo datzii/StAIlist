@@ -1,6 +1,6 @@
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIClassifyClothingItem, APIGenerateOutfit
+from models.api import APIClassifyClothingItem, APIGenerateOutfit, APIUpdateClothingItem
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
@@ -47,6 +47,12 @@ async def get_all_clothing_items(user_id: str):
     service = GetClothesService(user_id=user_id)
     clothes = service.get_all_clothes()
     return clothes
+
+@app.put("/clothes/update/{user_id}/{clothing_item_id}")
+async def update_clothing_item(user_id: str, clothing_item_id: str, payload: APIUpdateClothingItem):
+    service = GetClothesService(user_id=user_id)
+    updated_item = service.update_clothing_item(clothing_item_id, payload)
+    return updated_item
 
 @app.delete("/clothes/delete/{user_id}/{clothing_item_id}")
 async def delete_clothing_item(user_id: str, clothing_item_id: str):
