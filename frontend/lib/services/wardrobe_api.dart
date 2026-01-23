@@ -9,6 +9,7 @@ import 'package:http_parser/http_parser.dart';
 class WardrobeApi {
   static const String baseUrl = "http://localhost:8000";
 
+  /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
     final response = await http.get(Uri.parse("$baseUrl/clothes/all/$userId"));
 
@@ -98,6 +99,38 @@ class WardrobeApi {
     }
   }
 
+  static Future<Map<String, dynamic>> updateClothingItem({
+    required String userId,
+    required String clothingItemId,
+    required String type,
+    required String color,
+    required String season,
+    required String material,
+  }) async {
+    final uri = Uri.parse("$baseUrl/clothes/update/$userId/$clothingItemId");
+
+    final response = await http.put(
+      uri,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "type": type,
+        "color": color,
+        "season": season,
+        "material": material,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to update clothing item");
+    }
+
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+
+  /// OUTFITS ///
   static Future<List<Map<String, dynamic>>> fetchOutfits(String userId) async {
     final response = await http.get(Uri.parse("$baseUrl/outfit/all/$userId"));
 
@@ -150,7 +183,7 @@ class WardrobeApi {
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
 
-
+  /// AVATARS ///
   static Future<String> fetchAvatar(String userId) async {
     final response = await http.get(
       Uri.parse("$baseUrl/avatars/get/$userId"),
