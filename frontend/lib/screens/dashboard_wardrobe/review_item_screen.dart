@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import 'dart:typed_data';
-import '../../widgets/glass_button.dart';
+import '../../services/wardrobe_api.dart';
+import '../../config/config.dart' as Config;
+import '../../config/config.dart';
+import '../../config/constants.dart';
+import '../../services/local_storage_wardrobe.dart';
 
 class ReviewItemScreen extends StatefulWidget {
   final Map<String, dynamic> clothingItem;
@@ -18,23 +21,69 @@ class ReviewItemScreen extends StatefulWidget {
 }
 
 class _ReviewItemScreenState extends State<ReviewItemScreen> {
-  late TextEditingController _typeController;
-  late TextEditingController _colorController;
-  late TextEditingController _seasonController;
+  late String _selectedCategory;
+  late String _selectedColor;
+  late String _selectedSeason;
+  late String _selectedMaterial;
+
+
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _typeController = TextEditingController(text: widget.clothingItem['type']);
-    _colorController = TextEditingController(text: widget.clothingItem['color']);
-    _seasonController = TextEditingController(text: widget.clothingItem['season']);
+    _selectedCategory = widget.clothingItem['type'] ?? clothingCategories.first;
+    _selectedColor = widget.clothingItem['color'] ?? clothingColors.first;
+    _selectedSeason = widget.clothingItem['season'] ?? clothingSeasons.first;
+    _selectedMaterial = widget.clothingItem['material'] ?? clothingMaterials.first;
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  Future<void> _onSavePressed() async {
+    setState(() => _isSaving = true);
+
+    try {
+      final updatedItem = await WardrobeApi.updateClothingItem(
+        userId: Config.userId,
+        clothingItemId: widget.clothingItem['id'],
+        type: _selectedCategory,
+        color: _selectedColor,
+        season: _selectedSeason,
+        material: _selectedMaterial,
+      );
+
+      final wardrobe = await LocalWardrobeStorage.loadWardrobe() ?? [];
+
+      final index = wardrobe.indexWhere(
+        (item) => item['id'] == updatedItem['id'],
+      );
+
+      if (index != -1) {
+        wardrobe[index] = updatedItem;
+        await LocalWardrobeStorage.saveWardrobe(wardrobe);
+      }
+
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      debugPrint("Update item error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Failed to update item")),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     // The backend returns an 'image_url' (which is a Supabase path).
-    // If we have local bytes, show those (pre-processed status), or use the URL.
-    // Note: The backend processed image (transparent bg) is at 'image_url'.
     final String? imageUrl = widget.clothingItem['image_url'];
 
     return Scaffold(
@@ -93,11 +142,36 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                     const Text("Details", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.brown)),
                     const SizedBox(height: 20),
                     
-                    _buildTextField("Category", _typeController),
+                    _buildDropdown(
+                      label: "Category",
+                      value: _selectedCategory,
+                      options: clothingCategories,
+                      onChanged: (v) => setState(() => _selectedCategory = v),
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField("Color", _colorController),
+
+                    _buildDropdown(
+                      label: "Color",
+                      value: _selectedColor,
+                      options: clothingColors,
+                      onChanged: (v) => setState(() => _selectedColor = v),
+                    ),
                     const SizedBox(height: 16),
-                    _buildTextField("Season", _seasonController),
+
+                    _buildDropdown(
+                      label: "Season",
+                      value: _selectedSeason,
+                      options: clothingSeasons,
+                      onChanged: (v) => setState(() => _selectedSeason = v),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildDropdown(
+                      label: "Material",
+                      value: _selectedMaterial,
+                      options: clothingMaterials,
+                      onChanged: (v) => setState(() => _selectedMaterial = v),
+                    ),
                     
                     const Spacer(),
                     
@@ -106,17 +180,18 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: If fields changed, call update API (not implemented yet).
-                          // For now, simply close and go to Wardrobe since it's already "saved" by the initial call.
-                          Navigator.pop(context); // Close Review
-                        },
+                        onPressed: _isSaving ? null : _onSavePressed,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFA67B5B),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           elevation: 0,
                         ),
-                        child: const Text("Run Update & Save", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                        child: _isSaving
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : const Text(
+                                "Run Update & Save",
+                                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
                       ),
                     ),
                   ],
@@ -129,10 +204,44 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller) {
-    return TextField(
-      controller: controller,
-      style: const TextStyle(color: Colors.brown),
+  Widget _buildDropdown({
+    required String label,
+    required String value,
+    required List<String> options,
+    required ValueChanged<String> onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: value,
+      icon: const Icon(
+        Icons.keyboard_arrow_down,
+        color: Colors.brown,
+      ),
+      dropdownColor: const Color(0xFFF5EFE9),
+      items: options.map((option) {
+        return DropdownMenuItem(
+          value: option,
+          child: Row(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                margin: const EdgeInsets.only(right: 8),
+                decoration: BoxDecoration(
+                  color: colorForCategory(option),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              Text(
+                option,
+                style: const TextStyle(color: Colors.brown),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+      onChanged: (val) {
+        if (val != null) onChanged(val);
+      },
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
