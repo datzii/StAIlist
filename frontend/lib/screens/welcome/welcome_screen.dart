@@ -27,6 +27,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       final avatar = await WardrobeApi.fetchAvatar(userId);
       final outfits = await WardrobeApi.fetchOutfits(userId);
 
+      debugPrint(outfits.toString());
+
       await LocalWardrobeStorage.saveWardrobe(wardrobe);
       await LocalWardrobeStorage.saveAvatar(avatar);
       await LocalWardrobeStorage.saveOutfits(outfits);
