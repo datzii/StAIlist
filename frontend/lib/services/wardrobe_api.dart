@@ -166,6 +166,7 @@ class WardrobeApi {
   static Future<Map<String, dynamic>> generateOutfit({
     required String userId,
     required List<String> selectedItems,
+    required List<String> selectedItemIds,
   }) async {
     final response = await http.post(
       Uri.parse("$baseUrl/outfit/generate"),
@@ -173,6 +174,7 @@ class WardrobeApi {
       body: jsonEncode({
         "user_id": userId,
         "selected_items": selectedItems,
+        "selected_item_ids": selectedItemIds,
       }),
     );
 
