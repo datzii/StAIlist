@@ -7,6 +7,7 @@ import 'dart:io';
 import '../../services/wardrobe_api.dart';
 import '../../widgets/glass_button.dart';
 import '../../config/config.dart' as Config;
+import '../../services/local_auth_storage.dart';
 
 class AddAvatarScreen extends StatefulWidget {
   const AddAvatarScreen({super.key});
@@ -109,13 +110,13 @@ class _AddAvatarScreenState extends State<AddAvatarScreen> {
 
       if (kIsWeb) {
         uploadedUrl = await WardrobeApi.uploadAvatarWeb(
-          userId: Config.userId,
+          userId: await LocalAuthStorage.getUserId() as String,
           bytes: _webImageBytes!,
         );
       } else {
         final imageFile = File(_capturedImage!.path);
         uploadedUrl = await WardrobeApi.uploadAvatarMobile(
-          userId: Config.userId,
+          userId: await LocalAuthStorage.getUserId() as String,
           imageFile: imageFile,
         );
       }

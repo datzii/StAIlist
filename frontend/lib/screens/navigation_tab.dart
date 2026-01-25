@@ -15,25 +15,43 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
-  final List<Widget> _screens = [
-    const DashboardScreen(),
-    const TryOnScreen(), // Pantalla 5
-    const Center(child: Text("Outfits Placeholder")), // Pantalla 6
-  ];
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _screens = [
+      DashboardScreen(onWardrobeChanged: () {
+        // Rebuild this screen when wardrobe changes
+        setState(() {});
+      }),
+      const TryOnScreen(),
+      const Center(child: Text("Outfits Placeholder")),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: _screens[_currentIndex],
       floatingActionButton: _currentIndex == 0
-          ? FloatingActionButton(
-              onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddItemScreen())),
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.add_a_photo, color: Colors.white),
-            )
-          : null,
+        ? FloatingActionButton(
+            onPressed: () async {
+              final wardrobeChanged = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(builder: (_) => const AddItemScreen()),
+              );
+
+              if (wardrobeChanged == true) {
+                // Notify DashboardScreen to reload
+                setState(() {}); // This will rebuild _screens[_currentIndex]
+              }
+            },
+            backgroundColor: AppColors.primary,
+            child: const Icon(Icons.add_a_photo, color: Colors.white),
+          )
+        : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
 import 'config/config.dart';
-import 'screens/welcome_screen.dart';
+import 'screens/welcome/welcome_screen.dart';
 
 void main() {
   runApp(const AiWardrobeApp());
