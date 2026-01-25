@@ -93,7 +93,7 @@ async def generate_outfit(payload: APIGenerateOutfit):
     print("Generating outfit for user:", payload.user_id)
     print("Selected items:", payload.selected_items)
     service = GenerateOutfitService(user_id=payload.user_id)
-    data = service.generate_outfit(payload.selected_items)
+    data = service.generate_outfit(payload.selected_items, payload.selected_item_ids)
     return data
 
 @app.get("/outfit/all/{user_id}")
