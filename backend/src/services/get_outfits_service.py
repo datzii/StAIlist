@@ -22,7 +22,7 @@ class OutfitsService:
             response = (
                 self.db.supabase
                 .table(self.table)
-                .select("id, occasion, weather_context, image_url, created_at")
+                .select("id, occasion, weather_context, image_url, created_at, clothing_items")
                 .eq("user_id", self.user_id)
                 .order("created_at", desc=True)
                 .execute()
@@ -51,6 +51,7 @@ class OutfitsService:
                     "weather_context": outfit["weather_context"],
                     "image_url": signed_url,
                     "created_at": outfit["created_at"],
+                    "clothing_items": outfit["clothing_items"]
                 })
 
             return result
