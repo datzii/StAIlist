@@ -71,11 +71,11 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     return keys;
   }
 
-  bool _isHanging(String type) {
-    final t = type.toLowerCase();
-    return ['shirt', 'jacket', 'coat', 'dress', 'hoodie', 'blazer', 'top']
-        .contains(t);
-  }
+  // bool _isHanging(String type) {
+  //   final t = type.toLowerCase();
+  //   return ['shirt', 'jacket', 'coat', 'dress', 'hoodie', 'blazer', 'top']
+  //       .contains(t);
+  // }
 
   bool _isShoe(String type) {
     final t = type.toLowerCase();
@@ -220,8 +220,9 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Widget _buildShelf(String title, List<Map<String, dynamic>> items) {
     final firstType = items.first['type'] ?? '';
-    final bool isHanging = _isHanging(firstType);
-    final double shelfHeight = isHanging ? 300 : 220;
+    // final bool isHanging = _isHanging(firstType);
+    // final double shelfHeight = isHanging ? 300 : 220;
+    final double shelfHeight = 220;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +269,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Widget _buildItem(Map<String, dynamic> item) {
     final bool hasImage = item['image_url'] != null;
-    final bool isHanging = _isHanging(item['type'] ?? '');
+    // final bool isHanging = _isHanging(item['type'] ?? '');
     
     return GestureDetector(
       onTap: () {
@@ -293,16 +294,17 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            if (isHanging)
-              Container(
-                height: 40,
-                child: Icon(Icons.checkroom_rounded, size: 32, color: Colors.grey.shade500),
-              ),
+            // if (isHanging)
+            //   Container(
+            //     height: 40,
+            //     child: Icon(Icons.checkroom_rounded, size: 32, color: Colors.grey.shade500),
+            //   ),
             Expanded(
               child: Hero(
                 tag: item['id'] ?? item['image_url'],
                 child: Container(
-                  margin: EdgeInsets.only(top: isHanging ? 10 : 0),
+                  // margin: EdgeInsets.only(top: isHanging ? 10 : 0),
+                  margin: EdgeInsets.only(top: 0),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
