@@ -21,7 +21,7 @@ class GenerateOutfitService:
         self.user_id = user_id
         self.table = "outfits"
 
-    def generate_outfit(self, selected_items: List[str]) -> dict:
+    def generate_outfit(self, selected_items: List[str], selected_item_ids: List[str]) -> dict:
         try:
             db = DataBaseService()
 
@@ -35,7 +35,7 @@ class GenerateOutfitService:
 
             ai_outfit = self._get_ai_classified_outfit(data[1])
 
-            outfit = self._get_outfit_data(ai_outfit, url)
+            outfit = self._get_outfit_data(ai_outfit, url, selected_item_ids = selected_item_ids)
 
             db.insert_data(self.table, outfit)
 
@@ -53,7 +53,8 @@ class GenerateOutfitService:
                 "id": outfit.id,
                 "occasion": outfit.occasion,
                 "weather_context": outfit.weather_context,
-                "image_url": temp_image_url
+                "image_url": temp_image_url,
+                "selected_items": selected_item_ids
             }
         except Exception as e:
             print(f"Failed to insert outfit item {e}")
@@ -65,12 +66,13 @@ class GenerateOutfitService:
         # Recreate the empty folder
         os.makedirs('images')
     
-    def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str) -> Outfit:
+    def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str, selected_item_ids: List[str]) -> Outfit:
 
         outfit = Outfit(
             **ai_outfit.model_dump(),
             user_id = self.user_id,
-            image_url = image_url
+            image_url = image_url,
+            clothing_items=selected_item_ids
         )
 
         return outfit

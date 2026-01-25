@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal
+from typing import List, Literal
 from uuid import UUID, uuid4
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field
@@ -38,6 +38,7 @@ class Outfit(AIOutfit):
     user_id: UUID
     image_url: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    clothing_items: List[str]
 
 class OutfitItem(BaseModel):
     outfit_id: UUID
