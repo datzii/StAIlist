@@ -17,12 +17,12 @@ class _TryOnScreenState extends State<TryOnScreen> {
   bool _isOutfitMode = true;
   bool _loadingTryOn = false;
 
-  final PageController _jacketController = PageController(viewportFraction: 0.45);
-  final PageController _topController = PageController(viewportFraction: 0.45);
-  final PageController _bottomController = PageController(viewportFraction: 0.45);
-  final PageController _dressController = PageController(viewportFraction: 0.45);
-  final PageController _shoesController = PageController(viewportFraction: 0.45);
-  final PageController _accessoriesController = PageController(viewportFraction: 0.45);
+  final PageController _jacketController = PageController();
+  final PageController _topController = PageController();
+  final PageController _bottomController = PageController();
+  final PageController _dressController = PageController();
+  final PageController _shoesController = PageController();
+  final PageController _accessoriesController = PageController();
 
   int _selectedJacket = 0;
   int _selectedTop = 0;
@@ -110,13 +110,31 @@ class _TryOnScreenState extends State<TryOnScreen> {
           child: Stack(
             children: [
               Center(
-                child: Image.network(
-                  images.first,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.broken_image,
-                    color: Colors.white,
-                    size: 40,
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.85,
+                    maxHeight: MediaQuery.of(context).size.height * 0.75,
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceDark,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: AppColors.primaryLime,
+                      width: 2.5,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.network(
+                      images.first,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.broken_image,
+                        color: Colors.white,
+                        size: 40,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -402,10 +420,9 @@ class _TryOnScreenState extends State<TryOnScreen> {
         ),
         SizedBox(
           height: height,
-          child: PageView.builder(
-            controller: controller,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
             itemCount: hasItems ? items.length : 1,
-            onPageChanged: hasItems ? onPageChanged : null,
             itemBuilder: (context, index) {
               if (!hasItems) {
                 return Container(
@@ -444,33 +461,36 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
               bool isSelected = index == selectedIndex;
 
-              return Container(
-                width: 140,
-                margin: const EdgeInsets.only(right: 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected ? AppColors.primaryLime : Colors.white.withOpacity(0.05),
-                            width: 2,
+              return GestureDetector(
+                onTap: () => onPageChanged(index),
+                child: Container(
+                  width: 140,
+                  margin: const EdgeInsets.only(right: 12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected ? AppColors.primaryLime : Colors.white.withOpacity(0.05),
+                              width: isSelected ? 6 : 2,
+                            ),
                           ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.network(
-                            items[index]['image_url'],
-                            fit: BoxFit.contain,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              items[index]['image_url'],
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -494,22 +514,51 @@ class _TryOnScreenState extends State<TryOnScreen> {
       child: ElevatedButton(
         onPressed: () async {
           final List<String> currentSelection = [];
+          final List<String> currentSelectionIds = [];
 
-          if (jackets.isNotEmpty) currentSelection.add(jackets[_selectedJacket]['internal_image_url']);
-          if (_isOutfitMode) {
-            if (tops.isNotEmpty) currentSelection.add(tops[_selectedTop]['internal_image_url']);
-            if (bottoms.isNotEmpty) currentSelection.add(bottoms[_selectedBottom]['internal_image_url']);
-          } else {
-            if (dresses.isNotEmpty) currentSelection.add(dresses[_selectedDress]['internal_image_url']);
+          // Collect image URLs and IDs for jackets
+          if (jackets.isNotEmpty) {
+            currentSelection.add(jackets[_selectedJacket]['internal_image_url']);
+            currentSelectionIds.add(jackets[_selectedJacket]['id']);
           }
-          if (shoes.isNotEmpty) currentSelection.add(shoes[_selectedShoes]['internal_image_url']);
-          if (accessories.isNotEmpty) currentSelection.add(accessories[_selectedAccessory]['internal_image_url']);
 
+          // Collect for outfit mode (tops + bottoms)
+          if (_isOutfitMode) {
+            if (tops.isNotEmpty) {
+              currentSelection.add(tops[_selectedTop]['internal_image_url']);
+              currentSelectionIds.add(tops[_selectedTop]['id']);
+            }
+            if (bottoms.isNotEmpty) {
+              currentSelection.add(bottoms[_selectedBottom]['internal_image_url']);
+              currentSelectionIds.add(bottoms[_selectedBottom]['id']);
+            }
+          } else {
+            // Collect for dress mode
+            if (dresses.isNotEmpty) {
+              currentSelection.add(dresses[_selectedDress]['internal_image_url']);
+              currentSelectionIds.add(dresses[_selectedDress]['id']);
+            }
+          }
+
+          // Collect shoes
+          if (shoes.isNotEmpty) {
+            currentSelection.add(shoes[_selectedShoes]['internal_image_url']);
+            currentSelectionIds.add(shoes[_selectedShoes]['id']);
+          }
+
+          // Collect accessories
+          if (accessories.isNotEmpty) {
+            currentSelection.add(accessories[_selectedAccessory]['internal_image_url']);
+            currentSelectionIds.add(accessories[_selectedAccessory]['id']);
+          }
+
+          // Navigate to processing screen with both lists
           final Map<String, dynamic>? outfitResult = await Navigator.push<Map<String, dynamic>>(
             context,
             MaterialPageRoute(
               builder: (_) => ProcessingScreen(
                 selectedItems: currentSelection,
+                selectedItemIds: currentSelectionIds,
               ),
             ),
           );
@@ -549,59 +598,199 @@ class _TryOnScreenState extends State<TryOnScreen> {
   }
 
   Widget _buildSavedSection() {
+    final groupedOutfits = _groupOutfitsByOccasion();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const Text(
           "SAVED OUTFITS",
           style: TextStyle(
             color: Colors.white,
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 16),
-        SizedBox(
-          height: 140,
-          child: _savedOutfits.isEmpty
-              ? Container(
-                  padding: const EdgeInsets.all(24),
+
+        if (groupedOutfits.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceDark,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.05)),
+            ),
+            child: Center(
+              child: Text(
+                'No saved outfits yet',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: groupedOutfits.entries.map((entry) {
+              final occasion = entry.key;
+              final outfits = entry.value;
+
+              return GestureDetector(
+                onTap: () => _openOccasionFolder(
+                  occasion: occasion,
+                  outfits: outfits,
+                ),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceDark,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: Colors.white.withOpacity(0.05)),
                   ),
-                  child: Center(
-                    child: Text(
-                      'No saved outfits yet',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 14,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.folder, color: AppColors.primaryLime),
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              occasion,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              "${outfits.length} outfits",
+                              style: TextStyle(
+                                color: Colors.grey[500],
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const Icon(Icons.chevron_right, color: Colors.white54),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Map<String, List<Map<String, dynamic>>> _groupOutfitsByOccasion() {
+    final Map<String, List<Map<String, dynamic>>> grouped = {};
+
+    for (final outfit in _savedOutfits) {
+      final String occasion = outfit['occasion'] ?? 'Other';
+
+      grouped.putIfAbsent(occasion, () => []);
+      grouped[occasion]!.add(outfit);
+    }
+
+    return grouped;
+  }
+
+  void _openOccasionFolder({
+    required String occasion,
+    required List<Map<String, dynamic>> outfits,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundDark,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // HEADER
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Folder title (centered)
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primaryLime,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        occasion.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
                       ),
                     ),
                   ),
-                )
-              : ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _savedOutfits.length,
-                  itemBuilder: (context, index) {
-                    final outfit = _savedOutfits[index];
-                    final List<String> images = [];
 
+                  // ❌ Close button (positioned left)
+                  Positioned(
+                    left: 0,
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      // style: IconButton.styleFrom(
+                      //   backgroundColor: Colors.white.withOpacity(0.12),
+                      //   shape: const CircleBorder(),
+                      // ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              Expanded(
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.75,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: outfits.length,
+                  itemBuilder: (context, index) {
+                    final outfit = outfits[index];
+                    final List<String> images = [];
                     if (outfit['images'] is List) {
                       images.addAll(List<String>.from(outfit['images']));
-                    } else if (outfit['image_url'] is String) {
+                    } else if (outfit['image_url'] is String &&
+                        (outfit['image_url'] as String).isNotEmpty) {
                       images.add(outfit['image_url']);
                     }
-
-                    final String name = (outfit['name'] ?? '').toString();
+                    final weather = outfit['weather_context'] ?? 'Any';
+                    final itemsCount = (outfit['selected_items'] as List?)?.length ?? images.length;
 
                     return GestureDetector(
                       onTap: () => _openOutfitPreview(outfit),
+                      onLongPress: () => _showOutfitActions(outfit),
                       child: Container(
-                        width: 140,
-                        margin: const EdgeInsets.only(right: 12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceDark,
@@ -611,51 +800,67 @@ class _TryOnScreenState extends State<TryOnScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(
-                              height: 60,
-                              child: Row(
-                                children: images
-                                    .take(3)
-                                    .map(
-                                      (img) => Padding(
-                                        padding: const EdgeInsets.only(right: 4),
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(8),
-                                          child: Image.network(
-                                            img,
-                                            width: 35,
-                                            height: 60,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Container(
-                                              width: 35,
-                                              height: 60,
-                                              color: Colors.black.withOpacity(0.2),
-                                              child: Icon(
-                                                Icons.broken_image,
-                                                size: 14,
-                                                color: Colors.grey[600],
-                                              ),
-                                            ),
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.primaryLime,
+                                        width: 2,
+                                      ),
+                                      color: Colors.black.withOpacity(0.1),
+                                    ),
+                                    padding: const EdgeInsets.all(6),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Image.network(
+                                        images.isEmpty ? '' : images.first,
+                                        fit: BoxFit.contain,
+                                        width: double.infinity,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: Colors.black.withOpacity(0.2),
+                                          child: const Center(
+                                            child: Icon(Icons.broken_image, color: Colors.grey),
                                           ),
                                         ),
                                       ),
-                                    )
-                                    .toList(),
+                                    ),
+                                  ),
+
+                                  // ⭐ Favorite button
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: GestureDetector(
+                                      onTap: () => _toggleFavorite(outfit),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withOpacity(0.5),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          outfit['is_favorite'] == true
+                                              ? Icons.star
+                                              : Icons.star_border,
+                                          size: 18,
+                                          color: AppColors.primaryLime,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(height: 8),
                             Text(
-                              name.isNotEmpty ? name : "Sin nombre",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: Colors.white,
-                              ),
+                              "$itemsCount prendas",
+                              style: const TextStyle(color: Colors.white),
                             ),
                             Text(
-                              "${images.length} prendas",
+                              "Weather: $weather",
                               style: TextStyle(
                                 color: Colors.grey[500],
                                 fontSize: 10,
@@ -667,9 +872,76 @@ class _TryOnScreenState extends State<TryOnScreen> {
                     );
                   },
                 ),
-        ),
-      ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
+
+  void _showOutfitActions(Map<String, dynamic> outfit) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Outfit options",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: const Text(
+                  "Delete outfit",
+                  style: TextStyle(color: Colors.white),
+                ),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await _deleteOutfit(outfit);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _toggleFavorite(Map<String, dynamic> outfit) async {
+    setState(() {
+      outfit['is_favorite'] = !(outfit['is_favorite'] == true);
+    });
+
+    await LocalWardrobeStorage.saveOutfits(_savedOutfits);
+  }
+
+
 }
+
+
 

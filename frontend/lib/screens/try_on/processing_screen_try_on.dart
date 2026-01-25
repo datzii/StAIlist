@@ -5,8 +5,9 @@ import '../../services/local_auth_storage.dart';
 
 class ProcessingScreen extends StatefulWidget {
   final List<String> selectedItems;
+  final List<String> selectedItemIds;
 
-  const ProcessingScreen({super.key, required this.selectedItems});
+  const ProcessingScreen({super.key, required this.selectedItems, required this.selectedItemIds});
 
   @override
   State<ProcessingScreen> createState() => _ProcessingScreenState();
@@ -30,6 +31,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
       final outfit = await WardrobeApi.generateOutfit(
         userId: await LocalAuthStorage.getUserId() as String,
         selectedItems: widget.selectedItems,
+        selectedItemIds: widget.selectedItemIds
       );
       if (!mounted) return;
       setState(() {
