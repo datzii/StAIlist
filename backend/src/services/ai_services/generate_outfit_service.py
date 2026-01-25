@@ -46,8 +46,6 @@ class GenerateOutfitService:
             temp_image_url = temp['signedURL']
 
             self._remove_temp_data()
-
-            # TODO: Insert outfit items linking clothing items to outfit in database
             
             return {
                 "id": outfit.id,
