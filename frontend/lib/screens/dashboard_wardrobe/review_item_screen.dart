@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import '../../services/wardrobe_api.dart';
-import '../../config/config.dart' as Config;
 import '../../config/config.dart';
 import '../../config/constants.dart';
 import '../../services/local_storage_wardrobe.dart';
+import '../../services/local_auth_storage.dart';
 
 class ReviewItemScreen extends StatefulWidget {
   final Map<String, dynamic> clothingItem;
@@ -48,7 +48,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
 
     try {
       final updatedItem = await WardrobeApi.updateClothingItem(
-        userId: Config.userId,
+        userId: await LocalAuthStorage.getUserId() as String,
         clothingItemId: widget.clothingItem['id'],
         type: _selectedCategory,
         color: _selectedColor,

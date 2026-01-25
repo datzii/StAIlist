@@ -14,6 +14,7 @@ import '../../config/config.dart' as Config;
 import '../../services/wardrobe_api.dart';
 import 'dart:convert';
 import '../dashboard_wardrobe/review_item_screen.dart';
+import '../../services/local_auth_storage.dart';
 
 // TODO: Call API when photo is accepted to upload and classify
 
@@ -136,7 +137,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
 
       // Call your API
       final clothingItem = await WardrobeApi.addClothingItemMobile(
-        userId: Config.userId,
+        userId: await LocalAuthStorage.getUserId() as String,
         imageFile: imageFile,
       );
 

@@ -9,8 +9,9 @@ import '../../widgets/multi_segment_cirlce.dart';
 import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final VoidCallback? onWardrobeChanged;
 
+  const DashboardScreen({super.key, this.onWardrobeChanged});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -51,15 +52,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadWardrobe() async {
-  final data = await LocalWardrobeStorage.loadWardrobe();
+    final data = await LocalWardrobeStorage.loadWardrobe();
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  setState(() {
-    _wardrobe = data ?? [];
-    _loadingWardrobe = false;
-  });
-}
+    setState(() {
+      _wardrobe = data ?? [];
+      _loadingWardrobe = false;
+    });
+
+    widget.onWardrobeChanged?.call();
+  }
 
   Future<void> _loadAvatar() async {
     final avatar = await LocalWardrobeStorage.loadAvatar();

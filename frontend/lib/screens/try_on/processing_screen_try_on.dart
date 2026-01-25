@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/config.dart' as Config;
 import '../../services/wardrobe_api.dart';
+import '../../services/local_auth_storage.dart';
 
 class ProcessingScreen extends StatefulWidget {
   final List<String> selectedItems;
@@ -27,7 +28,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   Future<void> _generateOutfit() async {
     try {
       final outfit = await WardrobeApi.generateOutfit(
-        userId: Config.userId,
+        userId: await LocalAuthStorage.getUserId() as String,
         selectedItems: widget.selectedItems,
       );
       if (!mounted) return;

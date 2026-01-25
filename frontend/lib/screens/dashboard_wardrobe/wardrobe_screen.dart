@@ -3,6 +3,7 @@ import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
 import '../../config/config.dart' as Config;
 import 'wardrobe_item_detail_screen.dart';
+import '../../services/local_auth_storage.dart';
 
 class AllItemsScreen extends StatefulWidget {
   const AllItemsScreen({super.key});
@@ -24,7 +25,8 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Future<void> _loadWardrobe() async {
     try {
-      final fetchedItems = await WardrobeApi.fetchWardrobe(Config.userId);
+      final userId = await LocalAuthStorage.getUserId() as String;
+      final fetchedItems = await WardrobeApi.fetchWardrobe(userId);
       await LocalWardrobeStorage.saveWardrobe(fetchedItems);
       if (mounted) {
         setState(() {
@@ -276,7 +278,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             builder: (_) => WardrobeItemDetailScreen(
               item: item,
               onDelete: () async {
-                await WardrobeApi.deleteClothingItem(userId: Config.userId, clothingItemId: item['id']);
+                await WardrobeApi.deleteClothingItem(userId: await LocalAuthStorage.getUserId() as String, clothingItemId: item['id']);
                 setState(() {
                   allItems.removeWhere((i) => i['id'] == item['id']);
                 });

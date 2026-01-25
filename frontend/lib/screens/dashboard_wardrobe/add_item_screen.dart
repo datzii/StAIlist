@@ -7,8 +7,8 @@ import 'dart:io';
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
 import '../../widgets/glass_button.dart';
-import '../../config/config.dart' as Config;
 import 'review_item_screen.dart';
+import '../../services/local_auth_storage.dart';
 
 class AddItemScreen extends StatefulWidget {
   const AddItemScreen({super.key});
@@ -101,11 +101,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
     try {
       final clothingItem = kIsWeb
           ? await WardrobeApi.addClothingItemWeb(
-              userId: Config.userId,
+              userId: await LocalAuthStorage.getUserId() as String,
               bytes: _webImageBytes!,
             )
           : await WardrobeApi.addClothingItemMobile(
-              userId: Config.userId,
+              userId: await LocalAuthStorage.getUserId() as String,
               imageFile: File(_capturedImage!.path),
             );
 
@@ -126,7 +126,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
         ),
       );
 
-      Navigator.pop(context);
+      Navigator.pop(context, true);
     } catch (e) {
       debugPrint("Upload item error: $e");
       if (mounted) {

@@ -4,6 +4,7 @@ import '../../config/config.dart' as Config;
 import '../../services/wardrobe_api.dart';
 import 'processing_screen_try_on.dart';
 import '../../services/local_storage_wardrobe.dart';
+import '../../services/local_auth_storage.dart';
 
 class TryOnScreen extends StatefulWidget {
   const TryOnScreen({super.key});
@@ -70,7 +71,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
   Future<void> _deleteOutfit(Map<String, dynamic> outfit) async {
     final String outfitId = outfit['id']; // or '_id'
-    final String userId = Config.userId;   // wherever you store it
+    final String userId = await LocalAuthStorage.getUserId() as String;   // wherever you store it
 
     try {
       // 1️⃣ Call backend
