@@ -105,8 +105,6 @@ class GenerateOutfitService:
         result = agent.invoke(
             self._generate_invocation_message(clothes, avatar)
         )
-        with open('debug.txt', 'w') as f:
-            f.write(str(result))
 
         ai_message = result["messages"][-1]
         # print(ai_message)
