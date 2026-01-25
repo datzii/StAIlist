@@ -8,7 +8,7 @@ import 'dashboard_wardrobe/add_item_screen.dart';
 // --- NAVEGACIÓ PRINCIPAL I BOTTOM BAR ---
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
-
+  
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
@@ -16,16 +16,20 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
   late final List<Widget> _screens;
+  late DashboardScreen _dashboardScreen;
+  final GlobalKey<DashboardScreenState> _dashboardKey = GlobalKey<DashboardScreenState>();
 
   @override
   void initState() {
     super.initState();
+    _dashboardScreen = DashboardScreen(
+      key: _dashboardKey,
+      onWardrobeChanged: () {
+      setState(() {}); // optional
+    });
 
     _screens = [
-      DashboardScreen(onWardrobeChanged: () {
-        // Rebuild this screen when wardrobe changes
-        setState(() {});
-      }),
+      _dashboardScreen,
       const TryOnScreen(),
       const Center(child: Text("Outfits Placeholder")),
     ];
@@ -45,7 +49,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
               if (wardrobeChanged == true) {
                 // Notify DashboardScreen to reload
-                setState(() {}); // This will rebuild _screens[_currentIndex]
+                _dashboardKey.currentState?.reloadWardrobe(); // This will rebuild _screens[_currentIndex]
               }
             },
             backgroundColor: AppColors.primary,
