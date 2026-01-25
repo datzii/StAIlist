@@ -1,11 +1,12 @@
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIClassifyClothingItem, APIGenerateOutfit, APIUpdateClothingItem
+from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
 
 from services.ai_services.generate_outfit_service import GenerateOutfitService
+from services.auth_service import AuthService
 from services.get_avatar_service import GetAvatarService
 from services.get_clothes_service import GetClothesService
 from services.get_outfits_service import OutfitsService
@@ -28,6 +29,16 @@ app.add_middleware(
 @app.get("/")
 async def healthcheck():
     return {"status": "up", "took_ms": "1ms"}
+
+@app.post("/auth/login")
+async def login(payload: APIUserLogin):
+    service = AuthService()
+    return service.login(payload)
+
+@app.post("/auth/register")
+async def register(payload: APIUserRegister):
+    service = AuthService()
+    return service.register(payload)
 
 @app.post("/clothes/add")
 async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = File(...)):

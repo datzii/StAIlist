@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from uuid import UUID
 from fastapi import File, UploadFile
 from pydantic import BaseModel
@@ -17,3 +17,13 @@ class APIUpdateClothingItem(BaseModel):
     color: str
     season: str
     material: str
+
+class APIUserLogin(BaseModel):
+    email: str
+    password: str
+
+class APIUserRegister(BaseModel):
+    email: str
+    password: str
+    display_name: str
+    styles: Optional[List[str]] = []
