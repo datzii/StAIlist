@@ -98,7 +98,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                   children: const [
                     Text(
                       "Mi Armario",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primaryLime),
                     ),
                     Text(
                       "Dashboard & Analytics",
@@ -157,7 +157,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       offset: const Offset(0, 50),
       onSelected: _onAvatarActionSelected,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
       ),
       itemBuilder: (context) => [
         const PopupMenuItem(
@@ -177,22 +177,33 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildAvatarContent() {
     if (_loadingAvatar) {
-      return const CircleAvatar(
-        radius: 36,
-        child: CircularProgressIndicator(strokeWidth: 2),
+      return SizedBox(
+        width: 72,
+        height: 100,
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
 
     if (_avatarUrl == null || _avatarUrl!.isEmpty) {
-      return const CircleAvatar(
-        radius: 36,
-        child: Icon(Icons.person),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12), // Rounded but not circular
+        child: Container(
+          width: 72,
+          height: 100,
+          color: Colors.grey[300],
+          child: Icon(Icons.person, size: 40),
+        ),
       );
     }
 
-    return CircleAvatar(
-      radius: 36,
-      backgroundImage: NetworkImage(_avatarUrl!),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12), // Rounded corners
+      child: Image.network(
+        _avatarUrl!,
+        width: 72,
+        height: 100,
+        fit: BoxFit.cover, // Fill the box
+      ),
     );
   }
 

@@ -204,6 +204,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
             children: [
               _buildHeader(),
               const SizedBox(height: 24),
+              const SizedBox(height: 24),
               _buildToggle(),
               const SizedBox(height: 24),
               _buildMiniPreview(jackets, tops, bottoms, dresses, shoes, accessories),
@@ -251,7 +252,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
       children: const [
         Text(
           "Virtual Try-On",
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primaryLime),
         ),
         Text(
           "Mix & Match Your Wardrobe",
@@ -785,7 +786,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                       images.add(outfit['image_url']);
                     }
                     final weather = outfit['weather_context'] ?? 'Any';
-                    final itemsCount = (outfit['selected_items'] as List?)?.length ?? images.length;
+                    final itemsCount = (outfit['clothing_items'] as List?)?.length ?? images.length;
 
                     return GestureDetector(
                       onTap: () => _openOutfitPreview(outfit),
