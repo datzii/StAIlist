@@ -13,10 +13,10 @@ class DashboardScreen extends StatefulWidget {
 
   const DashboardScreen({super.key, this.onWardrobeChanged});
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<DashboardScreen> createState() => DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class DashboardScreenState extends State<DashboardScreen> {
   String? _avatarUrl;
   bool _loadingAvatar = true;
   List<Map<String, dynamic>> _wardrobe = [];
@@ -27,6 +27,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadAvatar();
     _loadWardrobe();
+  }
+
+  Future<void> reloadWardrobe() async {
+    await _loadWardrobe();
   }
 
   Future<void> _onAvatarActionSelected(_AvatarAction action) async {
