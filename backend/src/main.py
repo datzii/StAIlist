@@ -1,11 +1,12 @@
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister
+from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit 
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
 
 from services.ai_services.generate_outfit_service import GenerateOutfitService
+from services.ai_services.recommend_outfit_service import RecommendOutfitService
 from services.auth_service import AuthService
 from services.get_avatar_service import GetAvatarService
 from services.get_clothes_service import GetClothesService
@@ -108,9 +109,12 @@ async def delete_outfit(user_id: str, outfit_id: str):
     service.delete_outfit(outfit_id)
     return {"status": "deleted"}
 
-# @app.post("/outfit/recommend")
-# async def recommend_outfit(payload: APIRecommendOutfit):
-#     pass
+@app.post("/outfit/recommend")
+async def recommend_outfit(payload: APIRecommendOutfit):
+    service = RecommendOutfitService(user_id=payload.user_id)
+    recommendations = service.recommend_outfits(occasion=payload.occasion)
+    return recommendations
+
 
 if __name__ == "__main__":
     uvicorn.run(

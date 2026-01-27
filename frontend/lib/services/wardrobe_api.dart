@@ -262,4 +262,23 @@ class WardrobeApi {
     final body = await response.stream.bytesToString();
     return jsonDecode(body) as String;
   }
+  static Future<Map<String, dynamic>> recommendOutfits({
+    required String userId,
+    String occasion = "daily inspiration",
+  }) async {
+    final response = await http.post(
+      Uri.parse("$baseUrl/outfit/recommend"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "user_id": userId,
+        "occasion": occasion,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to get outfit recommendations");
+    }
+
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
 }
