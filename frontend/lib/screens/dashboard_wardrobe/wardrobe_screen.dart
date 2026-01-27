@@ -124,7 +124,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
         children: [
           IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.brown),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, true),
           ),
           const SizedBox(width: 8),
           Column(
@@ -272,21 +272,33 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     // final bool isHanging = _isHanging(item['type'] ?? '');
     
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        final changed = await Navigator.push<bool>(
           context,
           MaterialPageRoute(
             builder: (_) => WardrobeItemDetailScreen(
               item: item,
               onDelete: () async {
-                await WardrobeApi.deleteClothingItem(userId: await LocalAuthStorage.getUserId() as String, clothingItemId: item['id']);
+                final userId = await LocalAuthStorage.getUserId() as String;
+
+                await WardrobeApi.deleteClothingItem(
+                  userId: userId,
+                  clothingItemId: item['id'],
+                );
+
                 setState(() {
                   allItems.removeWhere((i) => i['id'] == item['id']);
                 });
+
+                await LocalWardrobeStorage.saveWardrobe(allItems);
               },
             ),
           ),
         );
+
+        if (changed == true) {
+          await _loadWardrobe();
+        }
       },
       child: Container(
         width: 140,

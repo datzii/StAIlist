@@ -21,6 +21,8 @@ class DashboardScreenState extends State<DashboardScreen> {
   bool _loadingAvatar = true;
   List<Map<String, dynamic>> _wardrobe = [];
   bool _loadingWardrobe = true;
+  
+  final GlobalKey<InteractiveWardrobeState> _wardrobeKey = GlobalKey<InteractiveWardrobeState>();
 
   @override
   void initState() {
@@ -31,6 +33,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> reloadWardrobe() async {
     await _loadWardrobe();
+    _wardrobeKey.currentState?.reloadCount();
   }
 
   Future<void> _onAvatarActionSelected(_AvatarAction action) async {
@@ -115,7 +118,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
             const SizedBox(height: 24),
 
-            const InteractiveWardrobe(),
+            InteractiveWardrobe(key: _wardrobeKey),
 
             const SizedBox(height: 24),
 

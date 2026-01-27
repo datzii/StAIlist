@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 //import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui'; // Per a l'efecte de vidre (blur)
+import '../screens/dashboard_wardrobe/dashboard_screen.dart';
 import '../screens/dashboard_wardrobe/wardrobe_screen.dart';
 import '../services/local_storage_wardrobe.dart';
 
 
 // --- NUEVO WIDGET: ARMARIO DE MADERA REALISTA ---
 class InteractiveWardrobe extends StatefulWidget {
-  const InteractiveWardrobe({super.key});
+  final VoidCallback? onTap;
+  const InteractiveWardrobe({super.key, this.onTap});
 
   @override
-  State<InteractiveWardrobe> createState() => _InteractiveWardrobeState();
+  State<InteractiveWardrobe> createState() => InteractiveWardrobeState();
 }
 
-class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTickerProviderStateMixin {
+class InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTickerProviderStateMixin {
 
   // ---- STATE ----
   int _totalItems = 0;
@@ -48,6 +50,10 @@ class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTi
     _loadWardrobeCount();
   }
 
+  void reloadCount() {
+    _loadWardrobeCount();
+  }
+
   Future<void> _loadWardrobeCount() async {
     final wardrobe = await LocalWardrobeStorage.loadWardrobe();
 
@@ -79,9 +85,17 @@ class _InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTi
           },
           transitionDuration: const Duration(milliseconds: 600),
         ),
-      ).then((_) {
+      ).then((dataChanged) {
         // Cerrar puertas al volver
         _controller.reverse();
+        _loadWardrobeCount();
+        if (dataChanged == true) {
+          // Notify parent dashboard to reload
+          if (context.mounted) {
+            final dashboardState = context.findAncestorStateOfType<DashboardScreenState>();
+            dashboardState?.reloadWardrobe();
+          }
+        }
       });
     }
   }
