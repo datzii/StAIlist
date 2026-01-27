@@ -136,65 +136,67 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
                   boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -5))]
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text("Details", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.brown)),
-                    const SizedBox(height: 20),
-                    
-                    _buildDropdown(
-                      label: "Category",
-                      value: _selectedCategory,
-                      options: clothingCategories,
-                      onChanged: (v) => setState(() => _selectedCategory = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildDropdown(
-                      label: "Color",
-                      value: _selectedColor,
-                      options: clothingColors,
-                      onChanged: (v) => setState(() => _selectedColor = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildDropdown(
-                      label: "Season",
-                      value: _selectedSeason,
-                      options: clothingSeasons,
-                      onChanged: (v) => setState(() => _selectedSeason = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildDropdown(
-                      label: "Material",
-                      value: _selectedMaterial,
-                      options: clothingMaterials,
-                      onChanged: (v) => setState(() => _selectedMaterial = v),
-                    ),
-                    
-                    const Spacer(),
-                    
-                    // Save Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: _isSaving ? null : _onSavePressed,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFA67B5B),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 0,
-                        ),
-                        child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
-                            : const Text(
-                                "Run Update & Save",
-                                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("Details", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.brown)),
+                      const SizedBox(height: 20),
+                      
+                      _buildDropdown(
+                        label: "Category",
+                        value: _selectedCategory,
+                        options: clothingCategories,
+                        onChanged: (v) => setState(() => _selectedCategory = v),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+
+                      _buildDropdown(
+                        label: "Color",
+                        value: _selectedColor,
+                        options: clothingColors,
+                        onChanged: (v) => setState(() => _selectedColor = v),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildDropdown(
+                        label: "Season",
+                        value: _selectedSeason,
+                        options: clothingSeasons,
+                        onChanged: (v) => setState(() => _selectedSeason = v),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildDropdown(
+                        label: "Material",
+                        value: _selectedMaterial,
+                        options: clothingMaterials,
+                        onChanged: (v) => setState(() => _selectedMaterial = v),
+                      ),
+                      
+                      const SizedBox(height: 16),
+                      
+                      // Save Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: _isSaving ? null : _onSavePressed,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFA67B5B),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 0,
+                          ),
+                          child: _isSaving
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : const Text(
+                                  "Run Update & Save",
+                                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

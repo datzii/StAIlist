@@ -60,7 +60,7 @@ class WardrobeItemDetailScreen extends StatelessWidget {
                 if (confirm == true) {
                   // User confirmed deletion
                   await onDelete();
-                  Navigator.pop(context); // Close detail screen
+                  Navigator.pop(context, true); // Close detail screen
                 }
               },
             ),
