@@ -25,7 +25,7 @@ class RecommendOutfitService:
         self.user_id = user_id
         self.db = DataBaseService()
 
-        return {"recommendations": final_result}
+
 
     def recommend_outfits(self, occasion: str = "daily inspiration") -> dict:
         """
@@ -83,6 +83,7 @@ class RecommendOutfitService:
         """Fetch all clothes for the user from DB."""
         # Using existing functionality from GetClothesService logic essentially
         try:
+            print(f"DEBUG: Fetching clothes for user_id: {self.user_id}")
             response = (
                 self.db.supabase
                 .table("clothing_items")
@@ -90,7 +91,12 @@ class RecommendOutfitService:
                 .eq("user_id", self.user_id)
                 .execute()
             )
-            return response.data or []
+            data = response.data or []
+            print(f"DEBUG: Found {len(data)} items")
+            if data:
+                unique_users = set(item.get('user_id') for item in data)
+                print(f"DEBUG: Items belong to users: {unique_users}")
+            return data
         except Exception as e:
             print(f"Error fetching clothes: {e}")
             return []

@@ -4,7 +4,6 @@ from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, A
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
-
 from services.ai_services.generate_outfit_service import GenerateOutfitService
 from services.ai_services.recommend_outfit_service import RecommendOutfitService
 from services.auth_service import AuthService
@@ -89,12 +88,11 @@ async def get_avatar(user_id: str):
     url = service.get_avatar()
     return url
 
-@app.post("/outfit/generate")
-async def generate_outfit(payload: APIGenerateOutfit):
-    print("Generating outfit for user:", payload.user_id)
-    print("Selected items:", payload.selected_items)
-    service = GenerateOutfitService(user_id=payload.user_id)
-    data = service.generate_outfit(payload.selected_items, payload.selected_item_ids)
+@app.post("/outfit/generate/{user_id}")
+async def generate_outfit(user_id: str):
+    print("Generating outfit for user:", user_id)
+    service = GenerateOutfitService(user_id=user_id)
+    data = service.generate_outfit()
     return data
 
 @app.get("/outfit/all/{user_id}")
