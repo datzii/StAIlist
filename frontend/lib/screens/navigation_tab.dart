@@ -4,7 +4,7 @@ import '../config/config.dart';
 import 'dashboard_wardrobe/dashboard_screen.dart';
 import 'try_on/tryon_screen.dart';
 import 'dashboard_wardrobe/add_item_screen.dart';
-
+import 'outfit_screen.dart';
 // --- NAVEGACIÓ PRINCIPAL I BOTTOM BAR ---
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -30,8 +30,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     _screens = [
       _dashboardScreen,
-      const TryOnScreen(),
-      const Center(child: Text("Outfits Placeholder")),
+      const TryOnScreen(),  
+      const OutfitRecommenderScreen(),
     ];
   }
 

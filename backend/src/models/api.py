@@ -8,10 +8,16 @@ class APIClassifyClothingItem(BaseModel):
     image_path: str
 
 
+
 class APIGenerateOutfit(BaseModel):
     user_id: str
     selected_items: List[str]
     selected_item_ids: List[str]
+
+class APIRecommendOutfit(BaseModel):
+    user_id: str
+    occasion: str = "daily inspiration"
+    selected_item_ids: Optional[List[str]] = []
 
 class APIUpdateClothingItem(BaseModel):
     type: str

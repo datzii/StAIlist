@@ -7,8 +7,15 @@ import 'processing_screen_try_on.dart';
 // --- PANTALLA DE RESULTADO FINAL ---
 class TryOnResultScreen extends StatefulWidget {
   final List<String> usedItems; // URLs de las prendas usadas
+  final List<String> usedItemIds; // IDs of the used items
+  final String? generatedImageUrl; // URL de la imagen generada por IA
   
-  const TryOnResultScreen({super.key, required this.usedItems});
+  const TryOnResultScreen({
+    super.key, 
+    required this.usedItems,
+    required this.usedItemIds,
+    this.generatedImageUrl,
+  });
 
   @override
   State<TryOnResultScreen> createState() => _TryOnResultScreenState();
@@ -57,7 +64,10 @@ class _TryOnResultScreenState extends State<TryOnResultScreen> {
         // Volver a simular proceso de IA
         Navigator.pushReplacement(
           context, 
-          MaterialPageRoute(builder: (_) => ProcessingScreen(selectedItems: widget.usedItems))
+          MaterialPageRoute(builder: (_) => ProcessingScreen(
+            selectedItems: widget.usedItems,
+            selectedItemIds: widget.usedItemIds,
+          ))
         );
       },
       child: Container(
@@ -164,7 +174,7 @@ class _TryOnResultScreenState extends State<TryOnResultScreen> {
                   children: [
                     // Mock de la imagen generada
                     Image.network(
-                      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000",
+                      widget.generatedImageUrl ?? "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000",
                       fit: BoxFit.cover,
                     ),
                     Positioned(
