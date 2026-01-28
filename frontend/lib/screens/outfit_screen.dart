@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/wardrobe_api.dart';
 import '../config/config.dart';
-import 'try_on/OLD_try_on_result_screen.dart';
+import '../services/local_auth_storage.dart';
 import 'try_on/processing_screen_try_on.dart';
 
 class OutfitRecommenderScreen extends StatefulWidget {
@@ -36,7 +36,10 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
 
     try {
       // Replace with actual user ID from auth context
-      const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1"; 
+      final userId = await LocalAuthStorage.getUserId();
+      if (userId == null) {
+        throw Exception("User not logged in");
+      }
       final result = await WardrobeApi.recommendOutfits(userId: userId, occasion: occasion);
       
       if (mounted) {
