@@ -7,6 +7,8 @@ import '../../services/local_storage_wardrobe.dart';
 import '../../services/analytics_service.dart';
 import '../../widgets/multi_segment_cirlce.dart';
 import 'add_avatar_screen.dart';
+import '../../services/local_auth_storage.dart';
+import '../welcome/welcome_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onWardrobeChanged;
@@ -41,8 +43,50 @@ class DashboardScreenState extends State<DashboardScreen> {
       case _AvatarAction.changePhoto:
         await _openCameraForAvatar();
         break;
+      case _AvatarAction.logout:
+        await _logOut();
+        break;
     }
   }
+
+  Future<void> _logOut() async {
+    // Optional: confirmation dialog
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Log Out"),
+        content: const Text("Are you sure you want to Log Out?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              "Log Out",
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    // Clear local data
+    await LocalAuthStorage.clear();
+    await LocalWardrobeStorage.clear(); 
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (_) => false,
+    );
+  }
+
 
   Future<void> _openCameraForAvatar() async {
     final result = await Navigator.push<String>(
@@ -169,7 +213,20 @@ class DashboardScreenState extends State<DashboardScreen> {
             children: [
               Icon(Icons.camera_alt, size: 18),
               SizedBox(width: 8),
-              Text("Cambiar foto"),
+              Text("Change Avatar"),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: _AvatarAction.logout,
+          child: Row(
+            children: [
+              Icon(Icons.logout, size: 18, color: Colors.red),
+              SizedBox(width: 8),
+              Text(
+                "Log Out",
+                style: TextStyle(color: Colors.red),
+              ),
             ],
           ),
         ),
@@ -177,6 +234,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       child: _buildAvatarContent(),
     );
   }
+
 
   Widget _buildAvatarContent() {
     if (_loadingAvatar) {
@@ -292,4 +350,5 @@ class DashboardScreenState extends State<DashboardScreen> {
 
 enum _AvatarAction {
     changePhoto,
+    logout,
 }

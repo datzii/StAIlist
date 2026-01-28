@@ -62,6 +62,7 @@ class LocalWardrobeStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_wardrobeKey);
     await prefs.remove(_avatarKey);
+    await prefs.remove(_outfitsKey);
   }
 }
 
