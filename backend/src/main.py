@@ -1,11 +1,12 @@
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit 
+from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest 
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 import uvicorn
 from services.ai_services.generate_outfit_service import GenerateOutfitService
 from services.ai_services.recommend_outfit_service import RecommendOutfitService
+from services.ai_services.trip_outfit_service import TripOutfitService
 from services.auth_service import AuthService
 from services.get_avatar_service import GetAvatarService
 from services.get_clothes_service import GetClothesService
@@ -113,6 +114,21 @@ async def recommend_outfit(payload: APIRecommendOutfit):
     service = RecommendOutfitService(user_id=payload.user_id)
     recommendations = service.recommend_outfits(occasion=payload.occasion)
     return recommendations
+
+@app.post("/outfit/trip")
+async def generate_trip_outfits(payload: APITripOutfitRequest):
+    """
+    Generate outfit recommendations for each day of a trip based on weather and occasion.
+    """
+    print(f"Generating trip outfits for user: {payload.user_id}")
+    print(f"City: {payload.city}, Occasion: {payload.occasion}, Days: {len(payload.days)}")
+    service = TripOutfitService(user_id=payload.user_id)
+    result = service.generate_trip_outfits(
+        city=payload.city,
+        occasion=payload.occasion,
+        days=payload.days
+    )
+    return result
 
 
 if __name__ == "__main__":
