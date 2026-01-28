@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../config/config.dart' as Config;
 import '../../services/wardrobe_api.dart';
 import '../../services/local_auth_storage.dart';
-import 'OLD_try_on_result_screen.dart';
 
 class ProcessingScreen extends StatefulWidget {
   final List<String> selectedItems;
@@ -35,27 +34,15 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
         selectedItemIds: widget.selectedItemIds
       );
       if (!mounted) return;
+      setState(() {
+        _outfit = outfit;
+        _loading = false;
+      });
       
-      // Navigate to result screen with the generated image
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => TryOnResultScreen(
-            usedItems: widget.selectedItems,
-            usedItemIds: widget.selectedItemIds,
-            generatedImageUrl: outfit['image_url'],
-          )
-        ),
-      );
     } catch (e) {
       debugPrint("❌ Outfit generation failed: $e");
       if (!mounted) return;
       setState(() => _loading = false);
-      // Ideally show error dialog here or pop back
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to generate outfit: $e")),
-      );
     }
   }
 
