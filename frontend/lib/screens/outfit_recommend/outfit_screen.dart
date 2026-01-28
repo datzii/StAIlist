@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../services/wardrobe_api.dart';
-import '../config/config.dart';
-import '../services/local_auth_storage.dart';
-import 'try_on/processing_screen_try_on.dart';
+import '../../services/wardrobe_api.dart';
+import '../../config/config.dart';
+import '../../services/local_auth_storage.dart';
+import '../try_on/processing_screen_try_on.dart';
+import 'plan_trip_tab.dart';
 
 class OutfitRecommenderScreen extends StatefulWidget {
   const OutfitRecommenderScreen({super.key});
@@ -78,16 +79,17 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Light background
+      backgroundColor: AppColors.backgroundDark,
       appBar: AppBar(
-        title: const Text("Outfits", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text("Outfits", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.surfaceDark,
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.black,
+          labelColor: AppColors.primaryLime,
           unselectedLabelColor: Colors.grey,
           indicatorColor: AppColors.primaryLime,
+          indicatorWeight: 3,
           tabs: const [
             Tab(text: "Inspiration"),
             Tab(text: "Plan Trip"),
@@ -98,7 +100,7 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
         controller: _tabController,
         children: [
           _buildInspirationTab(),
-          const Center(child: Text("Coming Soon: Trip Planner")),
+          const PlanTripTab(),
         ],
       ),
     );
@@ -110,21 +112,23 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
         // Occasion Search Bar
         Container(
           padding: const EdgeInsets.all(16),
-          color: Colors.white,
+          color: AppColors.surfaceDark,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("What's the occasion?", style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text("What's the occasion?", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _occasionController,
+                      style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         hintText: "e.g., Dinner date, Job interview...",
+                        hintStyle: TextStyle(color: Colors.grey[500]),
                         filled: true,
-                        fillColor: Colors.grey[100],
+                        fillColor: AppColors.inputDark,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
@@ -145,8 +149,8 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
                     }, 
                     icon: const Icon(Icons.auto_awesome),
                     style: IconButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      foregroundColor: AppColors.primaryLime,
+                      backgroundColor: AppColors.primaryLime,
+                      foregroundColor: Colors.black,
                     ),
                   )
                 ],
@@ -172,9 +176,9 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
         // Recommendations List
         Expanded(
           child: _isLoading 
-              ? const Center(child: CircularProgressIndicator()) 
+              ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLime)) 
               : _recommendations.isEmpty 
-                  ? const Center(child: Text("No recommendations found. Try adding more clothes!"))
+                  ? Center(child: Text("No recommendations found. Try adding more clothes!", style: TextStyle(color: Colors.grey[400])))
                   : ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: _recommendations.length,
@@ -193,9 +197,9 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
       padding: const EdgeInsets.only(right: 8.0),
       child: ActionChip(
         label: Text(label),
-        backgroundColor: isSelected ? Colors.black : Colors.white,
-        labelStyle: TextStyle(color: isSelected ? Colors.white : Colors.black),
-        side: BorderSide(color: Colors.grey[300]!),
+        backgroundColor: isSelected ? AppColors.primaryLime : AppColors.inputDark,
+        labelStyle: TextStyle(color: isSelected ? Colors.black : Colors.white),
+        side: BorderSide(color: isSelected ? AppColors.primaryLime : Colors.transparent),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onPressed: () {
           if (label == "Daily") {
@@ -218,11 +222,9 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceDark,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
-        ],
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,13 +236,13 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                     const SizedBox(height: 4),
-                    Text(description, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                    Text(description, style: TextStyle(color: Colors.grey[400], fontSize: 13)),
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.bookmark_border), onPressed: () {}),
+              IconButton(icon: Icon(Icons.bookmark_border, color: Colors.grey[400]), onPressed: () {}),
             ],
           ),
           const SizedBox(height: 16),
@@ -258,7 +260,8 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
                   margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: Colors.grey[100],
+                    color: AppColors.inputDark,
+                    border: Border.all(color: AppColors.primaryLime.withOpacity(0.3)),
                     image: item['image_url'] != null ? DecorationImage(
                       image: NetworkImage(item['image_url']),
                       fit: BoxFit.cover
@@ -278,8 +281,8 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
               icon: const Icon(Icons.checkroom),
               label: const Text("Try On"),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primaryLime,
+                foregroundColor: Colors.black,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),

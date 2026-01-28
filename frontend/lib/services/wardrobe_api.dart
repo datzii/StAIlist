@@ -281,4 +281,29 @@ class WardrobeApi {
 
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
+
+  /// TRIP OUTFITS ///
+  static Future<Map<String, dynamic>> generateTripOutfits({
+    required String userId,
+    required String city,
+    required String occasion,
+    required List<Map<String, dynamic>> days,
+  }) async {
+    final response = await http.post(
+      Uri.parse("$baseUrl/outfit/trip"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "user_id": userId,
+        "city": city,
+        "occasion": occasion,
+        "days": days,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to generate trip outfits: ${response.body}");
+    }
+
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
 }
