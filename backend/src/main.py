@@ -88,11 +88,12 @@ async def get_avatar(user_id: str):
     url = service.get_avatar()
     return url
 
-@app.post("/outfit/generate/{user_id}")
-async def generate_outfit(user_id: str):
-    print("Generating outfit for user:", user_id)
-    service = GenerateOutfitService(user_id=user_id)
-    data = service.generate_outfit()
+@app.post("/outfit/generate")
+async def generate_outfit(payload: APIGenerateOutfit):
+    print("Generating outfit for user:", payload.user_id)
+    print("Selected items:", payload.selected_items)
+    service = GenerateOutfitService(user_id=payload.user_id)
+    data = service.generate_outfit(payload.selected_items, payload.selected_item_ids)
     return data
 
 @app.get("/outfit/all/{user_id}")
