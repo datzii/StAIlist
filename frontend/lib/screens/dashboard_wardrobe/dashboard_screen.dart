@@ -216,7 +216,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     required String title,
     required String attributeKey,
   }) {
-    final stats = calculatePercentages(_wardrobe, attributeKey);
+    final rawStats = calculatePercentages(_wardrobe, attributeKey);
+    final stats = topEightWithOther(rawStats);
+
     final sorted = stats.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
