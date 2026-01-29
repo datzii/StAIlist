@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../config/config.dart';
 import '../../config/config.dart' as Config;
@@ -384,10 +385,16 @@ class _TryOnScreenState extends State<TryOnScreen> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      selectedImages[index],
-                      fit: BoxFit.cover,
-                    ),
+                    child: CachedNetworkImage(
+                      imageUrl: selectedImages[index],
+                      fit: BoxFit.contain,
+                      memCacheWidth: 256,
+                      memCacheHeight: 256,
+                      placeholder: (_, __) => const Center(
+                        child: CircularProgressIndicator(strokeWidth: 1),
+                      ),
+                      errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
+                    )
                   ),
                 );
               },
@@ -502,10 +509,16 @@ class _TryOnScreenState extends State<TryOnScreen> {
                                     ],
                                   ),
                                 )
-                              : Image.network(
-                                  item['image_url'],
-                                  fit: BoxFit.contain,
+                              : CachedNetworkImage(
+                                imageUrl: item['image_url'],
+                                fit: BoxFit.contain,
+                                memCacheWidth: 256,
+                                memCacheHeight: 256,
+                                placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator(strokeWidth: 1),
                                 ),
+                                errorWidget: (_, __, ___) => const Icon(Icons.broken_image),
+                              )
                           ),
                         ),
                       ),
