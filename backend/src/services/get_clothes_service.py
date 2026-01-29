@@ -142,7 +142,7 @@ class GetClothesService:
             if not updated_item:
                 raise HTTPException(status_code=404, detail="Clothing item not found")
 
-            return updated_item[0]
+            return self.get_clothing_item(updated_item[0]['id'])
 
         except HTTPException:
             raise
