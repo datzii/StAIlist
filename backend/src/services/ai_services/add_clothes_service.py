@@ -38,7 +38,7 @@ class ClassifyClothingItemService:
             base_dir = Path(__file__).resolve().parent
 
             # Navigate to backend/images
-            image_path = base_dir / ".." / ".." / ".." / ".." / processed_path
+            image_path = base_dir / ".." / ".." / ".." / processed_path
             image_path = image_path.resolve()
 
             # Create standard canvas 1024x1024
