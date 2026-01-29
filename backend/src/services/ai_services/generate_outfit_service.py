@@ -117,7 +117,7 @@ class GenerateOutfitService:
 
         # FOR DEBUGGING PURPOSES
         # TODO: DELETE IN THE FUTURE
-        base64_data = uri_to_image(data_uri, "/images/outfit.png")
+        base64_data = uri_to_image(data_uri, "images/outfit.png")
 
         print("Generated outfit image data URI obtained.")
 
