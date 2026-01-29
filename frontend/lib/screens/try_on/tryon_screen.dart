@@ -191,12 +191,12 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final jackets = _filterByTypes(["jacket", "coat"]);
-    final tops = _filterByTypes(["shirt", "t-shirt", "hoodie", "sweater"]);
-    final bottoms = _filterByTypes(["pants", "jeans", "shorts", "skirt"]);
-    final dresses = _filterByTypes(["dress"]);
-    final shoes = _filterByTypes(["shoes", "boots", "sandals"]);
-    final accessories = _filterByTypes(["accessory", "hat", "scarf", "gloves", "socks", "belt", "bag"]);
+    final jackets = [emptyItem('jacket'), ..._filterByTypes(["jacket", "coat"])];
+    final tops = [emptyItem('top'), ..._filterByTypes(["shirt", "t-shirt", "hoodie", "sweater"])];
+    final bottoms = [emptyItem('bottom'), ..._filterByTypes(["pants", "jeans", "shorts", "skirt"])];
+    final dresses = [emptyItem('dress'), ..._filterByTypes(["dress"])];
+    final shoes = [emptyItem('shoes'), ..._filterByTypes(["shoes", "boots", "sandals"])];
+    final accessories = [emptyItem('accessory'), ..._filterByTypes(["accessory", "hat", "scarf", "gloves", "socks", "belt", "bag"])];
 
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
@@ -331,15 +331,15 @@ class _TryOnScreenState extends State<TryOnScreen> {
     List<Map<String, dynamic>> accessories
   ) {
     List<String> selectedImages = [];
-    if (jackets.isNotEmpty) selectedImages.add(jackets[_selectedJacket]['image_url']);
+    if (jackets.isNotEmpty && jackets[_selectedJacket]['isEmpty'] != true) selectedImages.add(jackets[_selectedJacket]['image_url']);
     if (_isOutfitMode) {
-      if (tops.isNotEmpty) selectedImages.add(tops[_selectedTop]['image_url']);
-      if (bottoms.isNotEmpty) selectedImages.add(bottoms[_selectedBottom]['image_url']);
+      if (tops.isNotEmpty && tops[_selectedTop]['isEmpty'] != true) selectedImages.add(tops[_selectedTop]['image_url']);
+      if (bottoms.isNotEmpty && bottoms[_selectedBottom]['isEmpty'] != true) selectedImages.add(bottoms[_selectedBottom]['image_url']);
     } else {
-      if (dresses.isNotEmpty) selectedImages.add(dresses[_selectedDress]['image_url']);
+      if (dresses.isNotEmpty && dresses[_selectedDress]['isEmpty'] != true) selectedImages.add(dresses[_selectedDress]['image_url']);
     }
-    if (shoes.isNotEmpty) selectedImages.add(shoes[_selectedShoes]['image_url']);
-    if (accessories.isNotEmpty) selectedImages.add(accessories[_selectedAccessory]['image_url']);
+    if (shoes.isNotEmpty && shoes[_selectedShoes]['isEmpty'] != true) selectedImages.add(shoes[_selectedShoes]['image_url']);
+    if (accessories.isNotEmpty && accessories[_selectedAccessory]['isEmpty'] != true) selectedImages.add(accessories[_selectedAccessory]['image_url']);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -463,7 +463,8 @@ class _TryOnScreenState extends State<TryOnScreen> {
                   ),
                 );
               }
-
+              final item = items[index];
+              final bool isEmpty = item['isEmpty'] == true;
               bool isSelected = index == selectedIndex;
 
               return GestureDetector(
@@ -487,10 +488,24 @@ class _TryOnScreenState extends State<TryOnScreen> {
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
-                              items[index]['image_url'],
-                              fit: BoxFit.contain,
-                            ),
+                            child: isEmpty
+                              ? Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [
+                                      Icon(Icons.block, color: Colors.grey, size: 32),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        'None',
+                                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Image.network(
+                                  item['image_url'],
+                                  fit: BoxFit.contain,
+                                ),
                           ),
                         ),
                       ),
@@ -522,37 +537,37 @@ class _TryOnScreenState extends State<TryOnScreen> {
           final List<String> currentSelectionIds = [];
 
           // Collect image URLs and IDs for jackets
-          if (jackets.isNotEmpty) {
+          if (jackets.isNotEmpty && jackets[_selectedJacket]['isEmpty'] != true) {
             currentSelection.add(jackets[_selectedJacket]['internal_image_url']);
             currentSelectionIds.add(jackets[_selectedJacket]['id']);
           }
 
           // Collect for outfit mode (tops + bottoms)
           if (_isOutfitMode) {
-            if (tops.isNotEmpty) {
+            if (tops.isNotEmpty && tops[_selectedTop]['isEmpty'] != true) {
               currentSelection.add(tops[_selectedTop]['internal_image_url']);
               currentSelectionIds.add(tops[_selectedTop]['id']);
             }
-            if (bottoms.isNotEmpty) {
+            if (bottoms.isNotEmpty && bottoms[_selectedBottom]['isEmpty'] != true) {
               currentSelection.add(bottoms[_selectedBottom]['internal_image_url']);
               currentSelectionIds.add(bottoms[_selectedBottom]['id']);
             }
           } else {
             // Collect for dress mode
-            if (dresses.isNotEmpty) {
+            if (dresses.isNotEmpty && dresses[_selectedDress]['isEmpty'] != true) {
               currentSelection.add(dresses[_selectedDress]['internal_image_url']);
               currentSelectionIds.add(dresses[_selectedDress]['id']);
             }
           }
 
           // Collect shoes
-          if (shoes.isNotEmpty) {
+          if (shoes.isNotEmpty && shoes[_selectedShoes]['isEmpty'] != true) {
             currentSelection.add(shoes[_selectedShoes]['internal_image_url']);
             currentSelectionIds.add(shoes[_selectedShoes]['id']);
           }
 
           // Collect accessories
-          if (accessories.isNotEmpty) {
+          if (accessories.isNotEmpty && accessories[_selectedAccessory]['isEmpty'] != true) {
             currentSelection.add(accessories[_selectedAccessory]['internal_image_url']);
             currentSelectionIds.add(accessories[_selectedAccessory]['id']);
           }
@@ -970,5 +985,10 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
 }
 
-
-
+Map<String, dynamic> emptyItem(String type) => {
+  'id': null,
+  'type': type,
+  'image_url': null,
+  'internal_image_url': null,
+  'isEmpty': true,
+};
