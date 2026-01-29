@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
@@ -24,24 +25,33 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
   }
 
   Future<void> _loadWardrobe() async {
+    // 1️⃣ Load local data FIRST
+    final stored = await LocalWardrobeStorage.loadWardrobe();
+    if (mounted && stored != null) {
+      setState(() {
+        allItems = stored;
+        _loading = false;
+      });
+    }
+
+    // 2️⃣ Refresh from network in background
+    //_refreshFromNetwork();
+  }
+
+  Future<void> _refreshFromNetwork() async {
     try {
       final userId = await LocalAuthStorage.getUserId() as String;
       final fetchedItems = await WardrobeApi.fetchWardrobe(userId);
+
       await LocalWardrobeStorage.saveWardrobe(fetchedItems);
+
       if (mounted) {
         setState(() {
           allItems = fetchedItems;
-          _loading = false;
         });
       }
-    } catch (e) {
-      final stored = await LocalWardrobeStorage.loadWardrobe();
-      if (mounted) {
-        setState(() {
-          allItems = stored ?? [];
-          _loading = false;
-        });
-      }
+    } catch (_) {
+      // silently ignore network errors
     }
   }
 
@@ -84,7 +94,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    if (_loading && allItems.isEmpty) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
@@ -325,7 +335,15 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
                     ],
                   ),
                   child: hasImage
-                      ? Image.network(item['image_url'], fit: BoxFit.contain)
+                      ? CachedNetworkImage(
+                          imageUrl: item['image_url'],
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          errorWidget: (_, __, ___) =>
+                              const Icon(Icons.broken_image, size: 40),
+                        )
                       : Opacity(
                           opacity: 0.3,
                           child: Icon(Icons.checkroom, size: 50, color: Colors.brown.shade200),
