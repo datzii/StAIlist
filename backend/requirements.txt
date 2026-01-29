@@ -5,6 +5,7 @@ langchain==1.2.0
 langchain-google-genai==4.1.2
 pillow==12.1.0
 pip-chill==1.0.3
+python-dotenv==1.2.1
 python-multipart==0.0.21
 supabase==2.27.0
 uvicorn==0.40.0
