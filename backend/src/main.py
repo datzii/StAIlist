@@ -55,7 +55,7 @@ async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = F
         user_id=user_id,
         image=image
     )
-    clothing_item = service.classify_clothing_item()
+    clothing_item = await service.classify_clothing_item()
     return clothing_item
 
 @app.get("/clothes/all/{user_id}")
