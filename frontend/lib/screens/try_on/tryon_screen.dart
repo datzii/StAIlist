@@ -130,10 +130,18 @@ class _TryOnScreenState extends State<TryOnScreen> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Image.network(
-                      images.first,
+                    child: CachedNetworkImage(
+                      imageUrl: images.first,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      placeholder: (_, __) => const Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primaryLime,
+                        ),
+                      ),
+                      errorWidget: (_, __, ___) => const Icon(
                         Icons.broken_image,
                         color: Colors.white,
                         size: 40,
@@ -864,11 +872,21 @@ class _TryOnScreenState extends State<TryOnScreen> {
                                         padding: const EdgeInsets.all(6),
                                         child: ClipRRect(
                                           borderRadius: BorderRadius.circular(8),
-                                          child: Image.network(
-                                            images.isEmpty ? '' : images.first,
+                                          child: CachedNetworkImage(
+                                            imageUrl: images.isEmpty ? '' : images.first,
                                             fit: BoxFit.contain,
                                             width: double.infinity,
-                                            errorBuilder: (_, __, ___) => Container(
+                                            memCacheWidth: 512,
+                                            memCacheHeight: 512,
+                                            fadeInDuration: Duration.zero,
+                                            fadeOutDuration: Duration.zero,
+                                            placeholder: (_, __) => Container(
+                                              color: Colors.black.withOpacity(0.15),
+                                              child: const Center(
+                                                child: CircularProgressIndicator(strokeWidth: 1),
+                                              ),
+                                            ),
+                                            errorWidget: (_, __, ___) => Container(
                                               color: Colors.black.withOpacity(0.2),
                                               child: const Center(
                                                 child: Icon(Icons.broken_image, color: Colors.grey),

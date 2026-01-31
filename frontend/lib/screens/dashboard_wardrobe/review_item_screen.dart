@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import '../../services/wardrobe_api.dart';
@@ -117,11 +118,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
-                  child: imageUrl != null 
-                    ? Image.network(imageUrl, fit: BoxFit.contain)
-                    : (widget.localImageBytes != null 
-                        ? Image.memory(widget.localImageBytes!, fit: BoxFit.contain) 
-                        : const Icon(Icons.image_not_supported)),
+                  child: _buildPreviewImage(imageUrl),
                 ),
               ),
             ),
@@ -205,6 +202,40 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
       ),
     );
   }
+
+  Widget _buildPreviewImage(String? imageUrl) {
+    // 1️⃣ Show local image immediately (best UX)
+    if (widget.localImageBytes != null) {
+      return Image.memory(
+        widget.localImageBytes!,
+        fit: BoxFit.contain,
+      );
+    }
+
+    // 2️⃣ Cached network image
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      return CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.contain,
+        placeholder: (context, url) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        errorWidget: (context, url, error) => const Icon(
+          Icons.broken_image,
+          size: 48,
+          color: Colors.grey,
+        ),
+      );
+    }
+
+    // 3️⃣ Absolute fallback
+    return const Icon(
+      Icons.image_not_supported,
+      size: 48,
+      color: Colors.grey,
+    );
+  }
+
 
   Widget _buildDropdown({
     required String label,
