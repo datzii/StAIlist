@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import UploadFile
 
 from common.config import GOOGLE_API_KEY, IMAGE_GENERATOR_LLM, REASONING_LLM
-from common.utils import base64_to_pil, image_to_data_uri, pil_to_base64, pil_to_bytes, uri_to_image
+from common.utils import base64_to_pil, pil_to_base64, pil_to_bytes
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
