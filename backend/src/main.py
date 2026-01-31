@@ -84,7 +84,7 @@ async def add_avatar(user_id: str = Form(...), image: UploadFile = File(...)):
         user_id=user_id,
         image=image
     )
-    data = service.add_avatar()
+    data = await service.add_avatar()
     return data
 
 @app.get("/avatars/get/{user_id}")
