@@ -46,6 +46,67 @@ class DataBaseService:
 
         return base64.b64encode(response).decode("utf-8")
     
+    def upload_image_bytes(
+        self,
+        image_bytes: bytes,
+        storage_path: str,
+        is_avatar: bool = False,
+        content_type: str = "image/png"
+    ) -> str:
+        """
+        Upload raw image bytes to Supabase Storage.
+
+        Args:
+            image_bytes: Raw PNG/JPEG bytes
+            storage_path: e.g. clothes/{user_id}
+            is_avatar: If True, overwrite deterministic path
+        Returns:
+            storage key (path inside bucket)
+        """
+
+        if is_avatar:
+            file_path = f"{storage_path}.png"
+        else:
+            file_path = f"{storage_path}/{uuid.uuid4().hex}.png"
+
+        # Try update first, fallback to upload
+        try:
+            self.supabase.storage.from_(IMAGE_BUCKET).update(
+                file_path,
+                image_bytes,
+                {"content-type": content_type}
+            )
+        except Exception:
+            self.supabase.storage.from_(IMAGE_BUCKET).upload(
+                file_path,
+                image_bytes,
+                {"content-type": content_type}
+            )
+
+        return file_path
+
+    def upload_image_from_data_uri(
+        self,
+        data_uri: str,
+        storage_path: str,
+        is_avatar: bool = False
+    ) -> str:
+        """
+        Upload base64 data URI directly to Supabase Storage.
+        """
+        if "," in data_uri:
+            _, base64_data = data_uri.split(",", 1)
+        else:
+            base64_data = data_uri
+
+        image_bytes = base64.b64decode(base64_data)
+
+        return self.upload_image_bytes(
+            image_bytes=image_bytes,
+            storage_path=storage_path,
+            is_avatar=is_avatar
+        )
+    
     def upload_image_from_uri(self, data_uri: str, storage_path: str, is_avatar: bool = False) -> str:
         """
         Uploads an image to Supabase Storage from a base64 data URI.
