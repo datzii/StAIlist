@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../config/config.dart' as Config;
 import '../../services/wardrobe_api.dart';
@@ -92,9 +93,12 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
           Positioned.fill(
             child: Opacity(
               opacity: 0.3,
-              child: Image.network(
-                "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000",
+              child: CachedNetworkImage(
+                imageUrl:
+                    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000",
                 fit: BoxFit.cover,
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
               ),
             ),
           ),
@@ -119,10 +123,26 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Image.network(
-                        _outfit!['image_url'],
+                      CachedNetworkImage(
+                        imageUrl: _outfit!['image_url'],
                         height: 400,
                         fit: BoxFit.contain,
+                        placeholder: (context, url) => const SizedBox(
+                          height: 400,
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Config.AppColors.primaryLime,
+                            ),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => const Icon(
+                          Icons.broken_image,
+                          color: Colors.white54,
+                          size: 64,
+                        ),
+                        fadeInDuration: Duration.zero,
+                        fadeOutDuration: Duration.zero,
                       ),
                       const SizedBox(height: 24),
                       Text(

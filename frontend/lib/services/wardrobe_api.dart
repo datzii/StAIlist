@@ -7,7 +7,7 @@ import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
 
 class WardrobeApi {
-  static const String baseUrl = "http://localhost:8000";
+  static const String baseUrl = "https://ai-wardrobe-4yoo.onrender.com";
 
   /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {

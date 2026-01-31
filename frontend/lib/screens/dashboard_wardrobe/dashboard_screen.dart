@@ -1,14 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'dart:ui';
+
 import '../../config/config.dart';
-import '../../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
-import '../../widgets/wardrobe.dart';
-import '../../services/local_storage_wardrobe.dart';
 import '../../services/analytics_service.dart';
-import '../../widgets/multi_segment_cirlce.dart';
-import 'add_avatar_screen.dart';
 import '../../services/local_auth_storage.dart';
+import '../../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
+import '../../services/local_storage_wardrobe.dart';
+import '../../widgets/multi_segment_cirlce.dart';
+import '../../widgets/wardrobe.dart';
 import '../welcome/welcome_screen.dart';
+import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onWardrobeChanged;
@@ -258,14 +259,33 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12), // Rounded corners
-      child: Image.network(
-        _avatarUrl!,
+      borderRadius: BorderRadius.circular(12),
+      child: CachedNetworkImage(
+        imageUrl: _avatarUrl!,
+        memCacheHeight: 300,
+        memCacheWidth: 200,
+        fadeInDuration: Duration.zero,
+        fadeOutDuration: Duration.zero,
         width: 72,
         height: 100,
-        fit: BoxFit.cover, // Fill the box
+        fit: BoxFit.cover,
+        placeholder: (context, url) => Container(
+          width: 72,
+          height: 100,
+          color: Colors.grey[300],
+          child: const Center(
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+        errorWidget: (context, url, error) => Container(
+          width: 72,
+          height: 100,
+          color: Colors.grey[300],
+          child: const Icon(Icons.person, size: 40),
+        ),
       ),
     );
+
   }
 
 

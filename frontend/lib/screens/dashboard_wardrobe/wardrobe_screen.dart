@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
-import '../../config/config.dart' as Config;
 import 'wardrobe_item_detail_screen.dart';
 import '../../services/local_auth_storage.dart';
 
