@@ -55,7 +55,7 @@ async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = F
         user_id=user_id,
         image=image
     )
-    clothing_item = service.classify_clothing_item()
+    clothing_item = await service.classify_clothing_item()
     return clothing_item
 
 @app.get("/clothes/all/{user_id}")
@@ -84,7 +84,7 @@ async def add_avatar(user_id: str = Form(...), image: UploadFile = File(...)):
         user_id=user_id,
         image=image
     )
-    data = service.add_avatar()
+    data = await service.add_avatar()
     return data
 
 @app.get("/avatars/get/{user_id}")

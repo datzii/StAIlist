@@ -7,7 +7,6 @@ from uuid import UUID
 import uuid
 
 from common.config import BUCKET_NAME, GOOGLE_API_KEY, IMAGE_GENERATOR_LLM, REASONING_LLM
-from common.utils import uri_to_image
 from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -25,17 +24,21 @@ class GenerateOutfitService:
         try:
             db = DataBaseService()
 
-            clothes = self._get_images(db, selected_items)
+            clothes = self._get_clothing_images(db, selected_items)
 
             avatar = self._get_avatar_image(db)
 
-            data = self._get_generated_outfit(clothes, avatar)
+            outfit_data_uri, outfit_base_64 = self._generated_outfit_image(clothes, avatar)
 
-            url = db.upload_image_from_uri(data[0], f"outfits/{self.user_id}")
+            outfit_image_path = db.upload_image_from_data_uri(
+                data_uri=outfit_data_uri,
+                storage_path = f"outfits/{self.user_id}",
+                is_avatar=False
+            )
 
-            ai_outfit = self._get_ai_classified_outfit(data[1])
+            ai_outfit = self._get_ai_classified_outfit(outfit_base_64)
 
-            outfit = self._get_outfit_data(ai_outfit, url, selected_item_ids = selected_item_ids)
+            outfit = self._get_outfit_data(ai_outfit, outfit_image_path, selected_item_ids = selected_item_ids)
 
             db.insert_data(self.table, outfit)
 
@@ -44,8 +47,6 @@ class GenerateOutfitService:
                 7200
             )
             temp_image_url = temp['signedURL']
-
-            self._remove_temp_data()
             
             return {
                 "id": outfit.id,
@@ -57,12 +58,6 @@ class GenerateOutfitService:
         except Exception as e:
             print(f"Failed to insert outfit item {e}")
             raise
-
-    def _remove_temp_data(self):
-        # Delete everything in the folder
-        shutil.rmtree('images')
-        # Recreate the empty folder
-        os.makedirs('images')
     
     def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str, selected_item_ids: List[str]) -> Outfit:
 
@@ -98,7 +93,7 @@ class GenerateOutfitService:
 
         return response
 
-    def _get_generated_outfit(self, clothes: List[str], avatar: str) -> List[str]:
+    def _generated_outfit_image(self, clothes: List[str], avatar: str) -> tuple[str, str]:
 
         agent = self._get_outfit_agent()
 
@@ -115,13 +110,12 @@ class GenerateOutfitService:
         if not isinstance(data_uri, str):
             raise ValueError("data_uri is not a string")
 
-        # FOR DEBUGGING PURPOSES
-        # TODO: DELETE IN THE FUTURE
-        base64_data = uri_to_image(data_uri, "images/outfit.png")
+        # Extract pure base64 (no prefix) for classifier
+        _, base64_data = data_uri.split(",", 1)
 
-        print("Generated outfit image data URI obtained.")
+        print("Generated outfit image successfully.")
 
-        return [data_uri, base64_data]
+        return data_uri, base64_data
 
     def _generate_invocation_message(self, clothes: List[str], avatar: str) -> dict:
         contents = []
@@ -137,25 +131,20 @@ class GenerateOutfitService:
         }
 
 
-    def _get_images(self, db: DataBaseService, selected_items: List[str]) -> List[str]:
+    def _get_clothing_images(
+        self,
+        db: DataBaseService,
+        selected_items: List[str]
+    ) -> List[str]:
         images = []
-        for item_id in selected_items:
-            # Retrieve image base64 from database
-            try:
-                image_base64 = db.get_image_base64(
-                    bucket_name=BUCKET_NAME,
-                    image_key=item_id
-                )
-                images.append(image_base64)
-                filename = Path(item_id).name 
-                Path("images").mkdir(exist_ok=True)
-                image_bytes = base64.b64decode(image_base64)
 
-                with open(f"images/{filename}", "wb") as f:
-                    f.write(image_bytes)
+        for item_key in selected_items:
+            image_base64 = db.get_image_base64(
+                bucket_name=BUCKET_NAME,
+                image_key=item_key
+            )
+            images.append(image_base64)
 
-            except FileNotFoundError as e:
-                print(f"Error retrieving image for item {item_id}: {e}")
         return images
 
     def _get_avatar_image(self, db: DataBaseService) -> str:
