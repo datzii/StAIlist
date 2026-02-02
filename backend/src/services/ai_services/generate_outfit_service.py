@@ -20,7 +20,7 @@ class GenerateOutfitService:
         self.user_id = user_id
         self.table = "outfits"
 
-    def generate_outfit(self, selected_items: List[str], selected_item_ids: List[str]) -> dict:
+    def generate_outfit(self, selected_items: List[str], selected_item_ids: List[str], title: str = None, folder_id: str = None) -> dict:
         try:
             db = DataBaseService()
 
@@ -38,7 +38,7 @@ class GenerateOutfitService:
 
             ai_outfit = self._get_ai_classified_outfit(outfit_base_64)
 
-            outfit = self._get_outfit_data(ai_outfit, outfit_image_path, selected_item_ids = selected_item_ids)
+            outfit = self._get_outfit_data(ai_outfit, outfit_image_path, selected_item_ids=selected_item_ids, title=title, folder_id=folder_id)
 
             db.insert_data(self.table, outfit)
 
@@ -50,21 +50,26 @@ class GenerateOutfitService:
             
             return {
                 "id": outfit.id,
+                "title": outfit.title,
                 "occasion": outfit.occasion,
                 "weather_context": outfit.weather_context,
                 "image_url": temp_image_url,
+                "folder_id": str(outfit.folder_id) if outfit.folder_id else None,
+                "is_favorite": outfit.is_favorite,
                 "selected_items": selected_item_ids
             }
         except Exception as e:
             print(f"Failed to insert outfit item {e}")
             raise
     
-    def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str, selected_item_ids: List[str]) -> Outfit:
+    def _get_outfit_data(self, ai_outfit: AIOutfit, image_url: str, selected_item_ids: List[str], title: str = None, folder_id: str = None) -> Outfit:
 
         outfit = Outfit(
             **ai_outfit.model_dump(),
             user_id = self.user_id,
+            title = title,
             image_url = image_url,
+            folder_id = folder_id if folder_id else None,
             clothing_items=selected_item_ids
         )
 

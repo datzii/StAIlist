@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List, Literal
+from typing import List, Literal, Optional
 from uuid import UUID, uuid4
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field
@@ -28,6 +28,14 @@ class WeatherContext(str, Enum):
     cold = "cold"
     mild = "mild"
 
+# --- OUTFIT FOLDER MODEL ---
+class OutfitFolder(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    user_id: UUID
+    name: str
+    is_favorites: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # --- OUTFIT MODELS ---
 class AIOutfit(BaseModel):
     occasion: Occasion
@@ -36,7 +44,10 @@ class AIOutfit(BaseModel):
 class Outfit(AIOutfit):
     id: UUID = Field(default_factory=uuid4)
     user_id: UUID
+    title: Optional[str] = None
     image_url: str
+    folder_id: Optional[UUID] = None
+    is_favorite: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     clothing_items: List[str]
 

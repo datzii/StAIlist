@@ -18,13 +18,31 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   late AnimationController _controller;
   bool _loading = true;
   Map<String, dynamic>? _outfit;
+  final TextEditingController _titleController = TextEditingController();
+  List<Map<String, dynamic>> _folders = [];
+  String? _selectedFolderId;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
 
-    _generateOutfit(); // <--- hacemos la request aquí
+    _generateOutfit();
+    _loadFolders();
+  }
+
+  Future<void> _loadFolders() async {
+    try {
+      final userId = await LocalAuthStorage.getUserId() as String;
+      final folders = await WardrobeApi.fetchFolders(userId);
+      if (mounted) {
+        setState(() {
+          _folders = folders;
+        });
+      }
+    } catch (e) {
+      debugPrint("❌ Failed to load folders: $e");
+    }
   }
 
   Future<void> _generateOutfit() async {
@@ -50,7 +68,193 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   @override
   void dispose() {
     _controller.dispose();
+    _titleController.dispose();
     super.dispose();
+  }
+
+  void _showSaveDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        String? tempFolderId = _selectedFolderId;
+        
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Config.AppColors.surfaceDark,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                "Save Outfit",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Title input
+                    const Text(
+                      "Outfit Name",
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _titleController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: "e.g., Summer casual look",
+                        hintStyle: TextStyle(color: Colors.grey[600]),
+                        filled: true,
+                        fillColor: Colors.black.withOpacity(0.3),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Config.AppColors.primaryLime,
+                            width: 1.5,
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    
+                    // Folder selection
+                    const Text(
+                      "Save to Folder (optional)",
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String?>(
+                          value: tempFolderId,
+                          isExpanded: true,
+                          dropdownColor: Config.AppColors.surfaceDark,
+                          icon: const Icon(Icons.arrow_drop_down, color: Colors.white54),
+                          hint: Text(
+                            "No folder",
+                            style: TextStyle(color: Colors.grey[600]),
+                          ),
+                          items: [
+                            DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text(
+                                "No folder",
+                                style: TextStyle(color: Colors.grey[400]),
+                              ),
+                            ),
+                            ..._folders.map((folder) {
+                              return DropdownMenuItem<String?>(
+                                value: folder['id'],
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      folder['is_favorites'] == true
+                                          ? Icons.star
+                                          : Icons.folder,
+                                      color: Config.AppColors.primaryLime,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      folder['name'],
+                                      style: const TextStyle(color: Colors.white),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                          ],
+                          onChanged: (value) {
+                            setDialogState(() {
+                              tempFolderId = value;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    "Cancel",
+                    style: TextStyle(color: Colors.grey[400]),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogContext);
+                    
+                    // Update outfit with title and folder if provided
+                    final userId = await LocalAuthStorage.getUserId() as String;
+                    final title = _titleController.text.trim();
+                    
+                    if (title.isNotEmpty || tempFolderId != null) {
+                      try {
+                        await WardrobeApi.updateOutfit(
+                          userId: userId,
+                          outfitId: _outfit!['id'].toString(),
+                          title: title.isNotEmpty ? title : null,
+                          folderId: tempFolderId,
+                        );
+                      } catch (e) {
+                        debugPrint("❌ Failed to update outfit: $e");
+                      }
+                    }
+                    
+                    if (mounted) {
+                      Navigator.pop(context, {
+                        ..._outfit!,
+                        'accepted': true,
+                        'title': title.isNotEmpty ? title : null,
+                        'folder_id': tempFolderId,
+                      });
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Config.AppColors.primaryLime,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text("Save"),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildProcessingAnimation() {
@@ -162,14 +366,19 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                               ..._outfit!,
                               'accepted': false,
                             }),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Colors.white54),
+                              foregroundColor: Colors.white,
+                            ),
                             child: const Text("Decline"),
                           ),
                           const SizedBox(width: 16),
                           ElevatedButton(
-                            onPressed: () => Navigator.pop(context, {
-                              ..._outfit!,
-                              'accepted': true,
-                            }),
+                            onPressed: () => _showSaveDialog(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Config.AppColors.primaryLime,
+                              foregroundColor: Colors.black,
+                            ),
                             child: const Text("Save Outfit"),
                           ),
                         ],
