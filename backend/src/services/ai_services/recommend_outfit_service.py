@@ -68,6 +68,7 @@ class RecommendOutfitService:
                         
                         # Create a copy to not mutate the original cached list if we keep it later
                         item_copy = original_item.copy()
+                        item_copy["internal_image_url"] = original_item["image_url"]  # Keep internal path for try-on
                         item_copy["image_url"] = signed_url
                         outfit_data["items"].append(item_copy)
                     except Exception as e:

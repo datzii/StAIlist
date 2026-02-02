@@ -1,25 +1,70 @@
 
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
 from langchain.messages import HumanMessage
 from pydantic import BaseModel, Field
+import random
 
 from common.config import GOOGLE_API_KEY, REASONING_LLM, BUCKET_NAME
 from services.database_service import DataBaseService
+
+
+def get_barcelona_weather() -> dict:
+    """
+    Returns mocked weather data for Barcelona.
+    In production, this would call a real weather API.
+    """
+    # Mocked weather conditions based on season
+    month = datetime.now().month
+    
+    # Winter (Dec, Jan, Feb)
+    if month in [12, 1, 2]:
+        conditions = [
+            {"temp": 12, "condition": "cloudy", "description": "Partly cloudy, mild winter day"},
+            {"temp": 10, "condition": "rainy", "description": "Light rain expected"},
+            {"temp": 14, "condition": "sunny", "description": "Clear skies, pleasant winter day"},
+        ]
+    # Spring (Mar, Apr, May)
+    elif month in [3, 4, 5]:
+        conditions = [
+            {"temp": 18, "condition": "sunny", "description": "Warm and sunny spring day"},
+            {"temp": 16, "condition": "partly_cloudy", "description": "Mild with some clouds"},
+            {"temp": 20, "condition": "sunny", "description": "Beautiful spring weather"},
+        ]
+    # Summer (Jun, Jul, Aug)
+    elif month in [6, 7, 8]:
+        conditions = [
+            {"temp": 28, "condition": "sunny", "description": "Hot and sunny, typical summer day"},
+            {"temp": 30, "condition": "sunny", "description": "Very warm, beach weather"},
+            {"temp": 26, "condition": "partly_cloudy", "description": "Warm with light breeze"},
+        ]
+    # Autumn (Sep, Oct, Nov)
+    else:
+        conditions = [
+            {"temp": 20, "condition": "sunny", "description": "Pleasant autumn day"},
+            {"temp": 17, "condition": "cloudy", "description": "Overcast, cool temperatures"},
+            {"temp": 15, "condition": "rainy", "description": "Chance of afternoon showers"},
+        ]
+    
+    weather = random.choice(conditions)
+    weather["city"] = "Barcelona"
+    weather["temp_unit"] = "°C"
+    return weather
+
 
 class RecommendedOutfitItem(BaseModel):
     clothing_item_id: str = Field(description="The UUID of the clothing item as string")
     reason: str = Field(description="Why this item was chosen")
 
-class RecommendedOutfit(BaseModel):
-    title: str = Field(description="A catchy title for the outfit (e.g. 'Office Chic', 'Casual Sunday')")
-    description: str = Field(description="A brief description of the vibe and when to wear it")
+class DailyOutfitOfTheDay(BaseModel):
+    title: str = Field(description="A catchy title for the outfit of the day")
+    description: str = Field(description="A brief description considering the weather")
     items: List[RecommendedOutfitItem] = Field(description="List of clothing items in this outfit")
 
-class RecommendationResponse(BaseModel):
-    recommendations: List[RecommendedOutfit] = Field(description="List of 3 recommended outfits")
+class DailyOutfitResponse(BaseModel):
+    outfit: DailyOutfitOfTheDay = Field(description="The single outfit of the day recommendation")
 
 class GenerateDailyOutfitService:
     def __init__(self, user_id: str):
@@ -30,8 +75,8 @@ class GenerateDailyOutfitService:
 
     def generate_daily_outfits(self, occasion: str = "daily inspiration") -> dict:
         """
-        Generates 3 outfit recommendations, stores them in `daily_outfits`,
-        and returns a frontend-ready response.
+        Generates 1 Outfit of the Day based on weather in Barcelona,
+        stores it in `daily_outfits`, and returns a frontend-ready response.
         """
         try:
             daily = self._get_today_daily_outfit()
@@ -39,8 +84,20 @@ class GenerateDailyOutfitService:
             daily = None
             print("No daily data yet: ", err)
 
-        if daily and daily["status"]=="completed":
-            return self._data_for_frontend(daily["outfits"])
+        if daily and daily["status"] == "completed":
+            # Check if data is in new format (has 'outfit' key) and has weather inside outfits
+            outfits_data = daily.get("outfits", {})
+            has_new_format = outfits_data.get("outfit") is not None
+            has_weather = outfits_data.get("weather") is not None  # Weather stored inside outfits JSON
+            
+            if has_new_format and has_weather:
+                print("DEBUG: Using cached OOTD with weather")
+                return self._data_for_frontend(outfits_data, outfits_data.get("weather"))
+            else:
+                # Old format or missing weather - need to regenerate
+                print("DEBUG: Old format detected or missing weather, regenerating OOTD...")
+                self._delete_today_daily_outfit()
+                daily = None  # Force regeneration
 
         if daily and daily["status"] == "computing":
             return {"status": "computing"}
@@ -51,6 +108,9 @@ class GenerateDailyOutfitService:
             status="computing"
         )
         try:
+            # Get weather for Barcelona
+            weather = get_barcelona_weather()
+            
             # Fetch all user clothes
             clothes = self._get_all_clothes_metadata()
             
@@ -58,19 +118,22 @@ class GenerateDailyOutfitService:
                 self._update_daily_outfit_status(self.today, "failed")
                 return {"status": "failed", "recommendations": []}
 
-            # Call LLM to generate recommendations
-            recommendations = self._get_llm_recommendations(clothes, occasion)
+            # Call LLM to generate 1 outfit of the day
+            recommendation = self._get_daily_outfit_recommendation(clothes, weather)
 
-            # Persist result in database
+            # Persist result in database (weather stored inside outfits JSON)
+            outfits_with_weather = recommendation.model_dump()
+            outfits_with_weather["weather"] = weather
+            
             self._update_daily_outfit(
                 outfit_date=self.today,
                 status="completed",
-                outfits=recommendations.model_dump()
+                outfits=outfits_with_weather
             )
 
-            return self._data_for_frontend(recommendations.model_dump())
+            return self._data_for_frontend(outfits_with_weather, weather)
         except Exception as e:
-            print(f"Outfit recommendation failed: {e}")
+            print(f"Outfit of the Day generation failed: {e}")
             self._update_daily_outfit_status(self.today, "failed")
             return {"recommendations": []}
 
@@ -96,7 +159,8 @@ class GenerateDailyOutfitService:
             print(f"Error fetching clothes: {e}")
             return []
 
-    def _get_llm_recommendations(self, clothes: List[dict], occasion: str) -> RecommendationResponse:
+    def _get_daily_outfit_recommendation(self, clothes: List[dict], weather: dict) -> DailyOutfitResponse:
+        """Generate a single Outfit of the Day based on current weather."""
         model = ChatGoogleGenerativeAI(
             model=REASONING_LLM,
             api_key=GOOGLE_API_KEY
@@ -115,22 +179,33 @@ class GenerateDailyOutfitService:
             for c in clothes
         ]
 
-        agent = create_agent(
-            model=model,
-            system_prompt="You are a personal stylist. "
-                          "Your goal is to create 3 DISTINCT and STYLISH outfits from the user's available wardrobe. "
-                          "Choose items that color-coordinate and match the requested occasion. "
-                          "Ensure you include top and bottom (or dress), and optionally shoes/accessories. "
-                          "Do not reuse the exact same combination. "
-                          "CRITICAL: You must ONLY use items from the provided wardrobe metadata. Do NOT hallucinate items."
-                          "Return strictly the structured JSON.",
-            name="Outfit Recommender",
-            response_format=RecommendationResponse
+        weather_info = (
+            f"City: {weather['city']}\n"
+            f"Temperature: {weather['temp']}{weather['temp_unit']}\n"
+            f"Condition: {weather['condition']}\n"
+            f"Description: {weather['description']}"
         )
 
-        prompt = f"The user wants recommendations for: '{occasion}'.\n" \
-                 f"Here is their wardrobe metadata:\n{clothes_summary}\n" \
-                 "Please generate 3 full outfits."
+        agent = create_agent(
+            model=model,
+            system_prompt="You are a personal stylist creating the perfect 'Outfit of the Day'. "
+                          "Your goal is to create 1 PERFECT outfit from the user's wardrobe "
+                          "that is appropriate for today's weather conditions. "
+                          "Consider temperature, weather conditions, and style. "
+                          "Choose items that are practical for the weather while still being stylish. "
+                          "Ensure you include top and bottom (or dress), and optionally jacket/shoes/accessories. "
+                          "CRITICAL: You must ONLY use items from the provided wardrobe metadata. Do NOT hallucinate items. "
+                          "Return strictly the structured JSON.",
+            name="Outfit of the Day",
+            response_format=DailyOutfitResponse
+        )
+
+        prompt = (
+            f"Today's weather:\n{weather_info}\n\n"
+            f"User's wardrobe:\n{clothes_summary}\n\n"
+            "Please create the perfect Outfit of the Day for this weather. "
+            "Give it a catchy title and explain why it's perfect for today's conditions."
+        )
 
         result = agent.invoke({"messages": [HumanMessage(content=prompt)]})
         
@@ -144,10 +219,14 @@ class GenerateDailyOutfitService:
         }).execute()
 
     def _update_daily_outfit(self, outfit_date: str, status: str, outfits: dict):
-        self.db.supabase.table(self.table).update({
+        """Update daily outfit. Weather should be stored inside the outfits JSON."""
+        update_data = {
             "status": status,
             "outfits": outfits
-        }).eq("user_id", self.user_id) \
+        }
+            
+        self.db.supabase.table(self.table).update(update_data) \
+          .eq("user_id", self.user_id) \
           .eq("outfit_date", outfit_date) \
           .execute()
         
@@ -170,37 +249,51 @@ class GenerateDailyOutfitService:
         )
         return response.data
     
-    def _data_for_frontend(self, outfits: dict) -> dict:
+    def _delete_today_daily_outfit(self):
+        """Delete today's daily outfit to force regeneration."""
+        self.db.supabase.table(self.table).delete() \
+            .eq("user_id", self.user_id) \
+            .eq("outfit_date", self.today) \
+            .execute()
+        print(f"DEBUG: Deleted old daily outfit for {self.today}")
+    
+    def _data_for_frontend(self, outfits: dict, weather: dict = None) -> dict:
+        """Transform the stored outfit data into frontend-ready format."""
         clothes = self._get_all_clothes_metadata()
 
-        data = []
+        # Handle the new single outfit structure
+        rec = outfits.get("outfit")
+        if not rec:
+            return {"status": "completed", "recommendations": [], "weather": weather}
 
-        for rec in outfits["recommendations"]:
-            outfit = {
-                "title": rec["title"],
-                "description": rec["description"],
-                "items": []
-            }
+        outfit = {
+            "title": rec["title"],
+            "description": rec["description"],
+            "items": []
+        }
 
-            for item in rec["items"]:
-                original = next(
-                    (c for c in clothes if str(c["id"]) == item["clothing_item_id"]),
-                    None
+        for item in rec["items"]:
+            original = next(
+                (c for c in clothes if str(c["id"]) == item["clothing_item_id"]),
+                None
+            )
+            if not original:
+                continue
+
+            try:
+                signed = self.db.supabase.storage.from_(BUCKET_NAME).create_signed_url(
+                    original["image_url"],
+                    3600
                 )
-                if not original:
-                    continue
+                item_copy = original.copy()
+                item_copy["internal_image_url"] = original["image_url"]  # Keep internal path for try-on
+                item_copy["image_url"] = signed["signedURL"]
+                outfit["items"].append(item_copy)
+            except Exception:
+                outfit["items"].append(original)
 
-                try:
-                    signed = self.db.supabase.storage.from_(BUCKET_NAME).create_signed_url(
-                        original["image_url"],
-                        3600
-                    )
-                    item_copy = original.copy()
-                    item_copy["image_url"] = signed["signedURL"]
-                    outfit["items"].append(item_copy)
-                except Exception:
-                    outfit["items"].append(original)
-
-            data.append(outfit)
-
-        return {"status": "completed", "recommendations": data}
+        return {
+            "status": "completed", 
+            "recommendations": [outfit],  # Return as list for frontend compatibility
+            "weather": weather
+        }

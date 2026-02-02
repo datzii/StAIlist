@@ -29,6 +29,9 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
   List<dynamic> _recommendations = [];
   bool _isLoading = true;
   String _currentOccasion = "daily inspiration";
+  
+  // Weather data for Outfit of the Day
+  Map<String, dynamic>? _weather;
 
   DailyOutfitStatus _status = DailyOutfitStatus.loading;
 
@@ -59,7 +62,7 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
     }
   }
   
-  /// Polls backend for daily outfits until ready or failed
+  /// Polls backend for Outfit of the Day until ready or failed
   Future<void> _fetchDailyOutfits() async {
     final userId = await LocalAuthStorage.getUserId();
     if (userId == null) return;
@@ -83,11 +86,15 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
           final outfits = (result['recommendations'] as List<dynamic>)
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
+          
+          // Get weather data if available
+          final weather = result['weather'] as Map<String, dynamic>?;
 
           await LocalWardrobeStorage.saveDailyOutfits(outfits);
 
           setState(() {
             _recommendations = outfits;
+            _weather = weather;
             _status = DailyOutfitStatus.ready;
           });
           break;
@@ -134,14 +141,14 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
   }
 
   void _onTryOn(List<dynamic> items) {
-     // Navigate to processing screen directly for now
-     // In a real flow, checking items would happen here
+     // Navigate to processing screen with internal image URLs for AI processing
+     // and clothing item IDs for saving the outfit
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ProcessingScreen(
-            selectedItems: items.map((e) => e['image_url'] as String).toList(),
-            selectedItemIds: items.map((e) => e['clothing_item_id'] as String).toList(),
+            selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
+            selectedItemIds: items.map((e) => e['id'] as String).toList(),
           ),
         ),
       );
@@ -244,8 +251,9 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildChip("Daily",
-                    isSelected: _currentOccasion == "daily inspiration"),
+                _buildChip("OOTD",
+                    isSelected: _currentOccasion == "daily inspiration",
+                    icon: Icons.wb_sunny_outlined),
                 _buildChip("Work"),
                 _buildChip("Party"),
                 _buildChip("Date Night"),
@@ -258,10 +266,13 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
     );
   }
 
-  Widget _buildChip(String label, {bool isSelected = false}) {
+  Widget _buildChip(String label, {bool isSelected = false, IconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
       child: ActionChip(
+        avatar: icon != null 
+            ? Icon(icon, size: 16, color: isSelected ? Colors.black : Colors.white)
+            : null,
         label: Text(label),
         backgroundColor:
             isSelected ? AppColors.primaryLime : AppColors.inputDark,
@@ -270,7 +281,7 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
             color: isSelected ? AppColors.primaryLime : Colors.transparent),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onPressed: () {
-          if (label == "Daily") {
+          if (label == "OOTD") {
             setState(() {
               _currentOccasion = "daily inspiration";
             });
@@ -295,35 +306,257 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
               CircularProgressIndicator(color: AppColors.primaryLime),
               SizedBox(height: 16),
               Text(
-                "Your daily outfits are being styled ✨",
+                "Creating your Outfit of the Day ☀️",
                 style: TextStyle(color: Colors.white70),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Checking the weather in Barcelona...",
+                style: TextStyle(color: Colors.white38, fontSize: 12),
               ),
             ],
           ),
         );
       case DailyOutfitStatus.failed:
         return Center(
-          child: ElevatedButton(
-            onPressed: _fetchDailyOutfits,
-            child: const Text("Retry"),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.cloud_off, color: Colors.grey[600], size: 48),
+              const SizedBox(height: 16),
+              Text(
+                "Couldn't create your OOTD",
+                style: TextStyle(color: Colors.grey[400]),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: _fetchDailyOutfits,
+                icon: const Icon(Icons.refresh),
+                label: const Text("Retry"),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryLime,
+                  foregroundColor: Colors.black,
+                ),
+              ),
+            ],
           ),
         );
       case DailyOutfitStatus.ready:
         return _recommendations.isEmpty
             ? Center(
                 child: Text(
-                  "No outfits available",
+                  "No outfit available",
                   style: TextStyle(color: Colors.grey[400]),
                 ),
               )
-            : ListView.builder(
+            : ListView(
                 padding: const EdgeInsets.all(16),
-                itemCount: _recommendations.length,
-                itemBuilder: (context, index) {
-                  return _buildOutfitCard(_recommendations[index]);
-                },
+                children: [
+                  // Weather header
+                  if (_weather != null) _buildWeatherHeader(),
+                  // Single Outfit of the Day card
+                  if (_recommendations.isNotEmpty)
+                    _buildOutfitOfTheDayCard(_recommendations.first),
+                ],
               );
     }
+  }
+
+  Widget _buildWeatherHeader() {
+    final temp = _weather!['temp'];
+    final condition = _weather!['condition'] as String;
+    final description = _weather!['description'] as String;
+    final city = _weather!['city'] as String;
+    
+    IconData weatherIcon;
+    switch (condition) {
+      case 'sunny':
+        weatherIcon = Icons.wb_sunny;
+        break;
+      case 'partly_cloudy':
+        weatherIcon = Icons.cloud;
+        break;
+      case 'cloudy':
+        weatherIcon = Icons.cloud_queue;
+        break;
+      case 'rainy':
+        weatherIcon = Icons.umbrella;
+        break;
+      default:
+        weatherIcon = Icons.wb_sunny_outlined;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryLime.withOpacity(0.15),
+            AppColors.surfaceDark,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primaryLime.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLime.withOpacity(0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(weatherIcon, color: AppColors.primaryLime, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      "$temp°C",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      city,
+                      style: TextStyle(
+                        color: Colors.grey[400],
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  description,
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutfitOfTheDayCard(Map<String, dynamic> outfit) {
+    final items = outfit['items'] as List;
+    final title = outfit['title'] ?? "Outfit of the Day";
+    final description = outfit['description'] ?? "";
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primaryLime.withOpacity(0.3), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryLime.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // OOTD Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLime,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.auto_awesome, size: 14, color: Colors.black),
+                SizedBox(width: 4),
+                Text(
+                  "OUTFIT OF THE DAY",
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Title
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: TextStyle(color: Colors.grey[400], fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 20),
+          // Items
+          SizedBox(
+            height: 130,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Container(
+                  width: 110,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.primaryLime, width: 2),
+                    image: item['image_url'] != null
+                        ? DecorationImage(
+                            image: NetworkImage(item['image_url']),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Try On Button
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => _onTryOn(items),
+              icon: const Icon(Icons.checkroom),
+              label: const Text("Try On This Look"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryLime,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildOtherRecommendations() {

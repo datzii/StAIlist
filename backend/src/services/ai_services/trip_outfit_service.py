@@ -76,6 +76,7 @@ class TripOutfitService:
                         signed_url = temp['signedURL']
                         
                         item_copy = original_item.copy()
+                        item_copy["internal_image_url"] = original_item["image_url"]  # Keep internal path for try-on
                         item_copy["image_url"] = signed_url
                         item_copy["selection_reason"] = item.reason
                         outfit_data["items"].append(item_copy)

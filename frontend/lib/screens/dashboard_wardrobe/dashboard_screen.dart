@@ -6,9 +6,11 @@ import '../../services/analytics_service.dart';
 import '../../services/local_auth_storage.dart';
 import '../../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
 import '../../services/local_storage_wardrobe.dart';
+import '../../services/wardrobe_api.dart';
 import '../../widgets/multi_segment_cirlce.dart';
 import '../../widgets/wardrobe.dart';
 import '../welcome/welcome_screen.dart';
+import '../try_on/processing_screen_try_on.dart';
 import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -25,6 +27,11 @@ class DashboardScreenState extends State<DashboardScreen> {
   List<Map<String, dynamic>> _wardrobe = [];
   bool _loadingWardrobe = true;
   
+  // OOTD State
+  Map<String, dynamic>? _ootd;
+  Map<String, dynamic>? _weather;
+  bool _ootdLoading = true;
+  
   final GlobalKey<InteractiveWardrobeState> _wardrobeKey = GlobalKey<InteractiveWardrobeState>();
 
   @override
@@ -32,6 +39,40 @@ class DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadAvatar();
     _loadWardrobe();
+    _loadOOTD();
+  }
+  
+  Future<void> _loadOOTD() async {
+    try {
+      final userId = await LocalAuthStorage.getUserId();
+      if (userId == null) return;
+      
+      final result = await WardrobeApi.fetchDailyOutfits(userId);
+      
+      if (!mounted) return;
+      
+      if (result['status'] == 'completed') {
+        final recommendations = result['recommendations'] as List<dynamic>?;
+        final weather = result['weather'] as Map<String, dynamic>?;
+        
+        setState(() {
+          _ootd = recommendations?.isNotEmpty == true 
+              ? Map<String, dynamic>.from(recommendations!.first) 
+              : null;
+          _weather = weather;
+          _ootdLoading = false;
+        });
+      } else if (result['status'] == 'computing') {
+        // Poll again after a delay
+        Future.delayed(const Duration(seconds: 3), _loadOOTD);
+      } else {
+        setState(() => _ootdLoading = false);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _ootdLoading = false);
+      }
+    }
   }
 
   Future<void> reloadWardrobe() async {
@@ -159,9 +200,12 @@ class DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            
+            // Weather & OOTD Section
+            _buildWeatherAndOOTD(),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
             InteractiveWardrobe(key: _wardrobeKey),
 
@@ -363,6 +407,311 @@ class DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  // ---------------- WEATHER & OOTD ----------------
+  Widget _buildWeatherAndOOTD() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryLime.withOpacity(0.1),
+            AppColors.surfaceDark,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primaryLime.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Weather Row
+          _buildWeatherRow(),
+          
+          if (_ootdLoading) ...[
+            const SizedBox(height: 16),
+            Center(
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primaryLime,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "Creating your Outfit of the Day...",
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (_ootd != null) ...[
+            const SizedBox(height: 12),
+            Divider(color: Colors.grey[800]),
+            const SizedBox(height: 12),
+            _buildOOTDPreview(),
+          ] else ...[
+            const SizedBox(height: 12),
+            Center(
+              child: Text(
+                "Add more clothes to get outfit recommendations!",
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildWeatherRow() {
+    // Mocked weather for Barcelona if not available from API
+    final weather = _weather ?? {
+      'temp': 14,
+      'condition': 'sunny',
+      'city': 'Barcelona',
+      'description': 'Clear skies, pleasant day',
+    };
+    
+    final temp = weather['temp'];
+    final condition = weather['condition'] as String? ?? 'sunny';
+    final city = weather['city'] as String? ?? 'Barcelona';
+    final description = weather['description'] as String? ?? '';
+    
+    IconData weatherIcon;
+    Color iconColor;
+    switch (condition) {
+      case 'sunny':
+        weatherIcon = Icons.wb_sunny;
+        iconColor = Colors.amber;
+        break;
+      case 'partly_cloudy':
+        weatherIcon = Icons.cloud;
+        iconColor = Colors.blueGrey;
+        break;
+      case 'cloudy':
+        weatherIcon = Icons.cloud_queue;
+        iconColor = Colors.grey;
+        break;
+      case 'rainy':
+        weatherIcon = Icons.umbrella;
+        iconColor = Colors.blue;
+        break;
+      default:
+        weatherIcon = Icons.wb_sunny_outlined;
+        iconColor = Colors.amber;
+    }
+    
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: iconColor.withOpacity(0.15),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(weatherIcon, color: iconColor, size: 24),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    "$temp°C",
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    city,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[400],
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey[500],
+                ),
+              ),
+            ],
+          ),
+        ),
+        // OOTD Badge
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLime,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 12, color: Colors.black),
+              SizedBox(width: 4),
+              Text(
+                "OOTD",
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+  
+  Widget _buildOOTDPreview() {
+    final title = _ootd!['title'] ?? 'Outfit of the Day';
+    final description = _ootd!['description'] ?? '';
+    final items = _ootd!['items'] as List? ?? [];
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          description,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[400],
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 12),
+        
+        // Items preview
+        SizedBox(
+          height: 70,
+          child: Row(
+            children: [
+              Expanded(
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return Container(
+                      width: 56,
+                      height: 56,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.primaryLime.withOpacity(0.5),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: item['image_url'] != null
+                            ? CachedNetworkImage(
+                                imageUrl: item['image_url'],
+                                fit: BoxFit.contain,
+                                placeholder: (_, __) => const Center(
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 1),
+                                  ),
+                                ),
+                                errorWidget: (_, __, ___) => const Icon(
+                                  Icons.checkroom,
+                                  color: Colors.grey,
+                                  size: 20,
+                                ),
+                              )
+                            : const Icon(Icons.checkroom, color: Colors.grey, size: 20),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Try On Button
+              GestureDetector(
+                onTap: () => _onTryOnOOTD(items),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLime,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryLime.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.checkroom, color: Colors.black, size: 18),
+                      SizedBox(width: 6),
+                      Text(
+                        "Try On",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+  
+  void _onTryOnOOTD(List<dynamic> items) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProcessingScreen(
+          selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
+          selectedItemIds: items.map((e) => e['id'] as String).toList(),
+        ),
       ),
     );
   }
