@@ -209,7 +209,7 @@ class _PlanTripTabState extends State<PlanTripTab> {
       context,
       MaterialPageRoute(
         builder: (_) => ProcessingScreen(
-          selectedItems: items.map((e) => e['image_url'] as String).toList(),
+          selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
           selectedItemIds: items.map((e) => e['id'] as String).toList(),
         ),
       ),
