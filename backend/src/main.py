@@ -1,12 +1,14 @@
+import asyncio
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest 
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
+from services.ai_services.daily_outfit_service import GenerateDailyOutfitService
 import uvicorn
 from services.ai_services.generate_outfit_service import GenerateOutfitService
 from services.ai_services.recommend_outfit_service import RecommendOutfitService
@@ -112,6 +114,16 @@ async def delete_outfit(user_id: str, outfit_id: str):
     service = OutfitsService(user_id=user_id)
     service.delete_outfit(outfit_id)
     return {"status": "deleted"}
+
+@app.post("/outfit/daily/generate/{user_id}")
+async def recommend_outfit(user_id: str, background_tasks: BackgroundTasks):
+    def sync_task():
+        service = GenerateDailyOutfitService(user_id=user_id)
+        return service.generate_daily_outfits()
+
+    loop = asyncio.get_event_loop()
+    recommendations = await loop.run_in_executor(None, sync_task)
+    return recommendations
 
 @app.post("/outfit/recommend")
 async def recommend_outfit(payload: APIRecommendOutfit):
