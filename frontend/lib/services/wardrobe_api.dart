@@ -7,7 +7,7 @@ import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
 
 class WardrobeApi {
-  static const String baseUrl = "https://ai-wardrobe-4yoo.onrender.com";
+  static const String baseUrl = "http://localhost:8000";
 
   /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
@@ -305,5 +305,18 @@ class WardrobeApi {
     }
 
     return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  static Future<Map<String, dynamic>> fetchDailyOutfits(String userId) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/outfit/daily/generate/$userId'),
+      headers: {
+        'Content-Type': 'application/json'
+      },
+    );
+
+    debugPrint(response.body);
+
+    return jsonDecode(response.body);
   }
 }

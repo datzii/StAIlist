@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../services/local_auth_storage.dart';
 import '../../services/local_storage_wardrobe.dart';
@@ -27,7 +29,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       final avatar = await WardrobeApi.fetchAvatar(userId);
       final outfits = await WardrobeApi.fetchOutfits(userId);
 
-      debugPrint(outfits.toString());
+      debugPrint("Wardrobe loaded");
+      debugPrint("Avatar loaded");
+      debugPrint("Outfits loaded");
 
       await LocalWardrobeStorage.saveWardrobe(wardrobe);
       await LocalWardrobeStorage.saveAvatar(avatar);
@@ -38,10 +42,42 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         context,
         MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
       );
+
+      unawaited(_warmUpDailyOutfits(userId));
+
     } catch (_) {
       setState(() => _loading = false);
     }
   }
+
+  Future<void> _warmUpDailyOutfits(String userId) async {
+    try {
+      final result = await WardrobeApi.fetchDailyOutfits(userId);
+      debugPrint("trying to fetch");
+      if (result['status'] == 'completed') {
+        final outfits =
+            (result['recommendations'] as List<dynamic>)
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+
+        await LocalWardrobeStorage.saveDailyOutfits(outfits);
+        return;
+      }
+
+      if (result['status'] == 'failed') {
+        return;
+      }
+
+      // computing → poll again
+      Future.delayed(
+        const Duration(seconds: 3),
+        () => _warmUpDailyOutfits(userId),
+      );
+    } catch (_) {
+      // swallow errors, this is background work
+    }
+  }
+
 
   @override
   void initState() {
