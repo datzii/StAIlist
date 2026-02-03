@@ -120,8 +120,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => ReviewItemScreen(
-            clothingItem: clothingItem,
-            localImageBytes: kIsWeb ? _webImageBytes : null,
+            clothingItem: clothingItem
           ),
         ),
       );

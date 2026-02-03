@@ -98,7 +98,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+                   IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context), color: Colors.brown,),
                    const Text("Review Item", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                    const SizedBox(width: 48), // Balance
                 ],
