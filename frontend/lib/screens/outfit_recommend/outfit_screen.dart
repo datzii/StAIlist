@@ -158,36 +158,118 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
-      appBar: AppBar(
-        title: const Text("Outfits", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.surfaceDark,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primaryLime,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: AppColors.primaryLime,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: "Inspiration"),
-            Tab(text: "Plan Trip"),
-          ],
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 24),
+              _buildTabToggle(),
+              const SizedBox(height: 24),
+              Expanded(
+                child: _tabController.index == 0
+                    ? _buildInspirationTab()
+                    : const PlanTripTab(),
+              ),
+            ],
+          ),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+    );
+  }
+
+  Widget _buildHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        Text(
+          "AI Stylist",
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primaryLime,
+          ),
+        ),
+        Text(
+          "Personalized looks, styled by AI",
+          style: TextStyle(fontSize: 12, color: Colors.grey),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabToggle() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+      ),
+      child: Row(
         children: [
-          _buildInspirationTab(),
-          const PlanTripTab(),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _tabController.index = 0),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _tabController.index == 0
+                      ? AppColors.primaryLime
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  "INSPIRATION",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: _tabController.index == 0
+                        ? Colors.black
+                        : Colors.grey[400],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _tabController.index = 1),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _tabController.index == 1
+                      ? AppColors.primaryLime
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  "PLAN TRIP",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: _tabController.index == 1
+                        ? Colors.black
+                        : Colors.grey[400],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-    Widget _buildInspirationTab() {
+  Widget _buildInspirationTab() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSearchAndChips(),
+        const SizedBox(height: 8),
         Expanded(
           child: _currentOccasion == "daily inspiration"
               ? _buildDailyOutfits()
