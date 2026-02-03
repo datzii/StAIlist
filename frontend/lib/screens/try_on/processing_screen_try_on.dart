@@ -212,36 +212,39 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    Navigator.of(dialogContext).pop();
+                    Navigator.of(dialogContext).pop(); // Close dialog first
                     
                     // Update outfit with title and folder if provided
                     final userId = await LocalAuthStorage.getUserId() as String;
                     final title = _titleController.text.trim();
                     
+                    // Update the local outfit object immediately
+                    if (title.isNotEmpty) {
+                      _outfit!['title'] = title;
+                    }
+                    if (tempFolderId != null) {
+                      _outfit!['folder_id'] = tempFolderId;
+                    }
+                    
+                    // Then try to sync with backend (don't wait for it)
                     if (title.isNotEmpty || tempFolderId != null) {
-                      try {
-                        await WardrobeApi.updateOutfit(
-                          userId: userId,
-                          outfitId: _outfit!['id'].toString(),
-                          title: title.isNotEmpty ? title : null,
-                          folderId: tempFolderId,
-                        );
-                      } catch (e) {
+                      WardrobeApi.updateOutfit(
+                        userId: userId,
+                        outfitId: _outfit!['id'].toString(),
+                        title: title.isNotEmpty ? title : null,
+                        folderId: tempFolderId,
+                      ).catchError((e) {
                         debugPrint("❌ Failed to update outfit: $e");
-                      }
+                      });
                     }
 
-                    if (!mounted) return;      
+                    if (!mounted) return;
 
-                    await Future.delayed(const Duration(milliseconds: 100));         
-          
+                    // Navigate back immediately with the updated outfit
                     Navigator.of(context).pop({
                       ..._outfit!,
                       'accepted': true,
-                      'title': title.isNotEmpty ? title : null,
-                      'folder_id': tempFolderId,
                     });
-                    
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Config.AppColors.primaryLime,
