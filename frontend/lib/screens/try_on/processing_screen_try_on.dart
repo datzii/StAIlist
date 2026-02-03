@@ -212,7 +212,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    Navigator.pop(dialogContext);
+                    Navigator.of(dialogContext).pop();
                     
                     // Update outfit with title and folder if provided
                     final userId = await LocalAuthStorage.getUserId() as String;
@@ -230,15 +230,18 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                         debugPrint("❌ Failed to update outfit: $e");
                       }
                     }
+
+                    if (!mounted) return;      
+
+                    await Future.delayed(const Duration(milliseconds: 100));         
+          
+                    Navigator.of(context).pop({
+                      ..._outfit!,
+                      'accepted': true,
+                      'title': title.isNotEmpty ? title : null,
+                      'folder_id': tempFolderId,
+                    });
                     
-                    if (mounted) {
-                      Navigator.pop(context, {
-                        ..._outfit!,
-                        'accepted': true,
-                        'title': title.isNotEmpty ? title : null,
-                        'folder_id': tempFolderId,
-                      });
-                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Config.AppColors.primaryLime,
