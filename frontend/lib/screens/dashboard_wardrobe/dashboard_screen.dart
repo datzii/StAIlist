@@ -7,7 +7,6 @@ import '../../services/local_auth_storage.dart';
 import '../../services/local_storage_wardrobe.dart' show LocalWardrobeStorage;
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
-import '../../widgets/multi_segment_cirlce.dart';
 import '../../widgets/wardrobe.dart';
 import '../welcome/welcome_screen.dart';
 import '../try_on/processing_screen_try_on.dart';
@@ -31,6 +30,9 @@ class DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _ootd;
   Map<String, dynamic>? _weather;
   bool _ootdLoading = true;
+  
+  // Analytics expansion state
+  bool _showAllAnalytics = false;
   
   final GlobalKey<InteractiveWardrobeState> _wardrobeKey = GlobalKey<InteractiveWardrobeState>();
 
@@ -202,7 +204,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      "Mi Armario",
+                      "My Wadrope",
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primaryLime),
                     ),
                     Text(
@@ -228,32 +230,292 @@ class DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 24),
 
             // ---------------- ANALYTICS ----------------
-            Text(
-              "ANALYTICS",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary.withOpacity(0.3),
+                        AppColors.primary.withOpacity(0.1),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.insights_rounded,
+                    color: AppColors.primaryLime,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Wardrobe Analytics",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      Text(
+                        "${_wardrobe.length} items analyzed",
+                        style: TextStyle(
+                          color: Colors.grey[500],
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Expand/Collapse button
+                if (!_loadingWardrobe)
+                  GestureDetector(
+                    onTap: () => setState(() => _showAllAnalytics = !_showAllAnalytics),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primary.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _showAllAnalytics ? "Hide" : "See all",
+                            style: TextStyle(
+                              color: AppColors.primaryLime,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            _showAllAnalytics 
+                                ? Icons.keyboard_arrow_up_rounded 
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.primaryLime,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             if (_loadingWardrobe)
-              const Center(child: CircularProgressIndicator())
+              Container(
+                padding: const EdgeInsets.all(40),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceDark,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: AppColors.primaryLime.withOpacity(0.7),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      "Analyzing your wardrobe...",
+                      style: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              )
             else
-              Column(
-                children: [
-                  _buildAnalyticsCard(title: "Colors", attributeKey: "color"),
-                  const SizedBox(height: 16),
-                  _buildAnalyticsCard(title: "Clothing", attributeKey: "type"),
-                  const SizedBox(height: 16),
-                  _buildAnalyticsCard(title: "Seasons", attributeKey: "season"),
-                  const SizedBox(height: 16),
-                  _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
-                ],
+              AnimatedCrossFade(
+                duration: const Duration(milliseconds: 300),
+                crossFadeState: _showAllAnalytics 
+                    ? CrossFadeState.showSecond 
+                    : CrossFadeState.showFirst,
+                firstChild: Column(
+                  children: [
+                    // Show only the main dashboard (Color Palette)
+                    _buildAnalyticsCard(title: "Color Palette", attributeKey: "color"),
+                    const SizedBox(height: 12),
+                    // Hint to see more
+                    GestureDetector(
+                      onTap: () => setState(() => _showAllAnalytics = true),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceDark,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.08),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_chart_rounded,
+                              color: Colors.grey[500],
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              "View 3 more analytics",
+                              style: TextStyle(
+                                color: Colors.grey[400],
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Colors.grey[500],
+                              size: 18,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                secondChild: Column(
+                  children: [
+                    _buildAnalyticsCard(title: "Color Palette", attributeKey: "color"),
+                    const SizedBox(height: 16),
+                    _buildAnalyticsCard(title: "Clothing Types", attributeKey: "type"),
+                    const SizedBox(height: 16),
+                    _buildAnalyticsCard(title: "Seasonal Mix", attributeKey: "season"),
+                    const SizedBox(height: 16),
+                    _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
+                    const SizedBox(height: 12),
+                    // Collapse button
+                    GestureDetector(
+                      onTap: () => setState(() => _showAllAnalytics = false),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceDark,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.08),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.keyboard_arrow_up_rounded,
+                              color: Colors.grey[500],
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              "Show less",
+                              style: TextStyle(
+                                color: Colors.grey[400],
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
+            
+            // ---------------- SECTION SEPARATOR ----------------
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.grey[700]!,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4CAF50).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFF4CAF50).withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.eco_rounded,
+                            color: const Color(0xFF4CAF50),
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "Sustainability",
+                            style: TextStyle(
+                              color: const Color(0xFF4CAF50),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.grey[700]!,
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 16),
             
             // ---------------- FORGOTTEN ITEMS (SUSTAINABILITY) ----------------
             _buildForgottenItemsSection(),
@@ -366,71 +628,297 @@ class DashboardScreenState extends State<DashboardScreen> {
     final sorted = stats.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
+    if (sorted.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Get icon and accent color for this category type
+    final categoryIcon = _getCategoryIcon(attributeKey);
+    final accentColor = _getCategoryAccent(attributeKey);
+    
+    // Top item (dominant)
+    final topItem = sorted.first;
+    final topPercent = (topItem.value * 100).round();
+
     return Container(
-      width: double.infinity, // Give it a fixed width so they fit side-by-side
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accentColor.withOpacity(0.08),
+            AppColors.surfaceDark,
+            AppColors.surfaceDark,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: accentColor.withOpacity(0.2),
+          width: 1,
+        ),
       ),
-      child: Column( // New Column to put title on top
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title.toUpperCase(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.1,
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: Row(
+              children: [
+                // Icon container
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: accentColor.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    categoryIcon,
+                    color: accentColor,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                // Title and items count
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "${sorted.length} categories",
+                        style: TextStyle(
+                          color: Colors.grey[500],
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Dominant badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: colorForCategory(topItem.key).withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: colorForCategory(topItem.key).withOpacity(0.4),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: colorForCategory(topItem.key),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        "${_capitalize(topItem.key)} $topPercent%",
+                        style: TextStyle(
+                          color: colorForCategory(topItem.key),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row( // Your original Row (Circle + Legend)
-            children: [
-              MultiSegmentCircle(
-                data: stats,
-                size: 60, // Reduced size slightly to fit side-by-side better
-                strokeWidth: 8,
-              ),
-              const SizedBox(width: 12),
-              // Legend
-              Expanded(
-                child: Wrap(
-                  spacing: 12,     // horizontal space between items
-                  runSpacing: 8,   // vertical space between rows
-                  children: sorted.map((e) {
-                    return SizedBox(
-                      width: 90, // 3 items per row (adjust if needed)
-                      child: Row(
+          
+          const SizedBox(height: 20),
+          
+          // Progress bars
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              children: sorted.take(5).map((entry) {
+                final percent = (entry.value * 100).round();
+                final color = colorForCategory(entry.key);
+                final isTop = entry.key == topItem.key;
+                
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    children: [
+                      Row(
                         children: [
-                          CircleAvatar(
-                            radius: 4,
-                            backgroundColor: colorForCategory(e.key),
+                          // Color indicator
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(4),
+                              boxShadow: isTop ? [
+                                BoxShadow(
+                                  color: color.withOpacity(0.4),
+                                  blurRadius: 6,
+                                  spreadRadius: 0,
+                                ),
+                              ] : null,
+                            ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 10),
+                          // Label
                           Expanded(
                             child: Text(
-                              "${e.key} ${(e.value * 100).toStringAsFixed(0)}%",
+                              _capitalize(entry.key),
                               style: TextStyle(
-                                color: Colors.grey[400],
-                                fontSize: 11,
+                                color: isTop ? Colors.white : Colors.grey[400],
+                                fontSize: 13,
+                                fontWeight: isTop ? FontWeight.w600 : FontWeight.w400,
                               ),
-                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // Percentage
+                          Text(
+                            "$percent%",
+                            style: TextStyle(
+                              color: isTop ? color : Colors.grey[500],
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
-                    );
-                  }).toList(),
+                      const SizedBox(height: 6),
+                      // Progress bar
+                      Container(
+                        height: isTop ? 8 : 6,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.06),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: entry.value,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    color,
+                                    color.withOpacity(0.7),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                                boxShadow: isTop ? [
+                                  BoxShadow(
+                                    color: color.withOpacity(0.4),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ] : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          
+          // Show more if there are more than 5 items
+          if (sorted.length > 5) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.03),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
                 ),
               ),
-            ],
-          ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Mini dots for remaining items
+                  ...sorted.skip(5).take(4).map((entry) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: colorForCategory(entry.key),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: 8),
+                  Text(
+                    "+${sorted.length - 5} more",
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  IconData _getCategoryIcon(String attributeKey) {
+    switch (attributeKey) {
+      case 'color':
+        return Icons.palette_outlined;
+      case 'type':
+        return Icons.checkroom_outlined;
+      case 'season':
+        return Icons.wb_sunny_outlined;
+      case 'material':
+        return Icons.texture_outlined;
+      default:
+        return Icons.category_outlined;
+    }
+  }
+
+  Color _getCategoryAccent(String attributeKey) {
+    switch (attributeKey) {
+      case 'color':
+        return const Color(0xFFE040FB); // Pink/Magenta
+      case 'type':
+        return AppColors.primaryLime;
+      case 'season':
+        return const Color(0xFFFFB74D); // Amber
+      case 'material':
+        return const Color(0xFF64B5F6); // Light Blue
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  String _capitalize(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1).toLowerCase();
   }
 
   // ---------------- WEATHER & OOTD ----------------
@@ -744,7 +1232,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     
     // Mock: randomly select 2-4 items as "forgotten"
     final shuffled = List<Map<String, dynamic>>.from(_wardrobe)..shuffle();
-    final count = (_wardrobe.length >= 4) ? 4 : _wardrobe.length;
+    final count = (_wardrobe.length >= 2) ? 2 : _wardrobe.length;
     return shuffled.take(count).toList();
   }
   
