@@ -6,6 +6,7 @@ class LocalWardrobeStorage {
   static const _avatarKey = "user_avatar";
   static const _outfitsKey = "outfits_data";
   static const _dailyOutfitsKey = "daily_outfits_key";
+  static const _occasionOutfitsPrefix = "occasion_outfits_";
 
   /// Saves a list of wardrobe items to local storage.
   static Future<void> saveWardrobe(List<Map<String, dynamic>> data) async {
@@ -80,6 +81,33 @@ class LocalWardrobeStorage {
     return prefs.getString(_avatarKey);
   }
 
+  /// Saves outfit recommendations for a specific occasion.
+  static Future<void> saveOccasionOutfits(
+    String occasion,
+    List<Map<String, dynamic>> outfits,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _occasionOutfitsPrefix + occasion.toLowerCase().replaceAll(' ', '_');
+    await prefs.setString(key, jsonEncode(outfits));
+  }
+
+  /// Loads outfit recommendations for a specific occasion.
+  static Future<List<Map<String, dynamic>>?> loadOccasionOutfits(
+    String occasion,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _occasionOutfitsPrefix + occasion.toLowerCase().replaceAll(' ', '_');
+    final raw = prefs.getString(key);
+
+    if (raw == null) return null;
+
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map<Map<String, dynamic>>(
+            (item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
   /// Clears all stored data.
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
@@ -87,6 +115,13 @@ class LocalWardrobeStorage {
     await prefs.remove(_avatarKey);
     await prefs.remove(_outfitsKey);
     await prefs.remove(_dailyOutfitsKey);
+    // Clear all occasion outfits
+    final keys = prefs.getKeys();
+    for (final key in keys) {
+      if (key.startsWith(_occasionOutfitsPrefix)) {
+        await prefs.remove(key);
+      }
+    }
   }
 }
 

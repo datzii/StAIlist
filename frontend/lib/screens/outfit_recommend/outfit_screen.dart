@@ -114,7 +114,19 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
     });
 
     try {
-      // Replace with actual user ID from auth context
+      // Check cache first
+      final cachedOutfits = await LocalWardrobeStorage.loadOccasionOutfits(occasion);
+      if (cachedOutfits != null && cachedOutfits.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _recommendations = cachedOutfits;
+            _isLoading = false;
+          });
+        }
+        return; // Use cached data, no API call needed
+      }
+
+      // No cache, fetch from API
       final userId = await LocalAuthStorage.getUserId();
       if (userId == null) {
         throw Exception("User not logged in");
@@ -122,8 +134,15 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
       final result = await WardrobeApi.recommendOutfits(userId: userId, occasion: occasion);
       
       if (mounted) {
+        final recommendations = (result['recommendations'] as List<dynamic>)
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        
+        // Save to cache for future use
+        await LocalWardrobeStorage.saveOccasionOutfits(occasion, recommendations);
+        
         setState(() {
-          _recommendations = result['recommendations'];
+          _recommendations = recommendations;
           _isLoading = false;
         });
       }
@@ -336,10 +355,14 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
                 _buildChip("OOTD",
                     isSelected: _currentOccasion == "daily inspiration",
                     icon: Icons.wb_sunny_outlined),
-                _buildChip("Work"),
-                _buildChip("Party"),
-                _buildChip("Date Night"),
-                _buildChip("Gym"),
+                _buildChip("Work",
+                    isSelected: _currentOccasion.toLowerCase() == "work"),
+                _buildChip("Party",
+                    isSelected: _currentOccasion.toLowerCase() == "party"),
+                _buildChip("Date Night",
+                    isSelected: _currentOccasion.toLowerCase() == "date night"),
+                _buildChip("Gym",
+                    isSelected: _currentOccasion.toLowerCase() == "gym"),
               ],
             ),
           )
@@ -661,91 +684,118 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
       padding: const EdgeInsets.all(16),
       itemCount: _recommendations.length,
       itemBuilder: (context, index) {
-        return _buildOutfitCard(_recommendations[index]);
+        return _buildOutfitCard(_recommendations[index], index: index);
       },
     );
   }
 
-  Widget _buildOutfitCard(Map<String, dynamic> outfit) {
+  Widget _buildOutfitCard(Map<String, dynamic> outfit, {int index = 0}) {
     final items = outfit['items'] as List;
     final title = outfit['title'] ?? "Outfit Idea";
     final description = outfit['description'] ?? "";
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primaryLime.withOpacity(0.3), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryLime.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white)),
-                    const SizedBox(height: 4),
-                    Text(description,
-                        style: TextStyle(color: Colors.grey[400], fontSize: 13)),
-                  ],
+          // Occasion Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLime,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.auto_awesome, size: 14, color: Colors.black),
+                const SizedBox(width: 4),
+                Text(
+                  "${_currentOccasion.toUpperCase()} #${index + 1}",
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
                 ),
-              ),
-              IconButton(
-                  icon: Icon(Icons.bookmark_border, color: Colors.grey[400]),
-                  onPressed: () {}),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 16),
+          // Title
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: TextStyle(color: Colors.grey[400], fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 20),
+          // Items - same size as OOTD
           SizedBox(
-            height: 120,
+            height: 130,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
+              itemBuilder: (context, idx) {
+                final item = items[idx];
                 return Container(
-                  width: 100,
+                  width: 110,
                   margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: AppColors.inputDark,
-                    border: Border.all(
-                        color: AppColors.primaryLime.withOpacity(0.3)),
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.primaryLime, width: 2),
                     image: item['image_url'] != null
                         ? DecorationImage(
                             image: NetworkImage(item['image_url']),
-                            fit: BoxFit.cover)
+                            fit: BoxFit.cover,
+                          )
                         : null,
                   ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          // Try On Button - same style as OOTD
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () => _onTryOn(items),
               icon: const Icon(Icons.checkroom),
-              label: const Text("Try On"),
+              label: const Text("Try On This Look"),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryLime,
                 foregroundColor: Colors.black,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
-          )
+          ),
         ],
       ),
     );
