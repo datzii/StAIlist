@@ -81,14 +81,14 @@ class GenerateDailyOutfitService:
         try:
             daily = self._get_today_daily_outfit()
         except Exception as err:
+            print(f"Error fetching daily outfit: {err}")
             daily = None
-            print("No daily data yet: ", err)
 
         if daily and daily["status"] == "completed":
             # Check if data is in new format (has 'outfit' key) and has weather inside outfits
             outfits_data = daily.get("outfits", {})
             has_new_format = outfits_data.get("outfit") is not None
-            has_weather = outfits_data.get("weather") is not None  # Weather stored inside outfits JSON
+            has_weather = outfits_data.get("weather") is not None
             
             if has_new_format and has_weather:
                 print("DEBUG: Using cached OOTD with weather")
@@ -97,16 +97,42 @@ class GenerateDailyOutfitService:
                 # Old format or missing weather - need to regenerate
                 print("DEBUG: Old format detected or missing weather, regenerating OOTD...")
                 self._delete_today_daily_outfit()
-                daily = None  # Force regeneration
+                daily = None
 
         if daily and daily["status"] == "computing":
             return {"status": "computing"}
 
         # Mark daily outfit as computing
-        self._upsert_daily_outfit(
-            outfit_date=self.today,
-            status="computing"
-        )
+        try:
+            self.db.supabase.table(self.table).insert({
+                "user_id": self.user_id,
+                "outfit_date": self.today,
+                "status": "computing"
+            }).execute()
+            print(f"DEBUG: Acquired lock for outfit generation on {self.today}")
+        except Exception as e:
+            # Someone else got the lock first (duplicate key error)
+            error_message = str(e)
+            if "23505" in error_message or "duplicate key" in error_message.lower():
+                print(f"DEBUG: Another process is already generating outfit for {self.today}")
+                # Fetch the current state and return it
+                try:
+                    daily = self._get_today_daily_outfit()
+                    if daily:
+                        if daily["status"] == "completed":
+                            outfits_data = daily.get("outfits", {})
+                            weather = outfits_data.get("weather")
+                            if weather:
+                                return self._data_for_frontend(outfits_data, weather)
+                        # Still computing or pending
+                        return {"status": daily.get("status", "computing")}
+                except Exception as fetch_err:
+                    print(f"Error fetching outfit after lock conflict: {fetch_err}")
+                # Default to computing status if we can't fetch
+                return {"status": "computing"}
+            else:
+                # Some other error - re-raise
+                raise
         try:
             # Get weather for Barcelona
             weather = get_barcelona_weather()
@@ -238,16 +264,21 @@ class GenerateDailyOutfitService:
           .execute()
 
     def _get_today_daily_outfit(self) -> Optional[dict]:
-        response = (
-            self.db.supabase
-            .table(self.table)
-            .select("*")
-            .eq("user_id", self.user_id)
-            .eq("outfit_date", self.today)
-            .maybe_single()
-            .execute()
-        )
-        return response.data
+        """Fetch today's daily outfit if it exists."""
+        try:
+            response = (
+                self.db.supabase
+                .table(self.table)
+                .select("*")
+                .eq("user_id", self.user_id)
+                .eq("outfit_date", self.today)
+                .maybe_single()
+                .execute()
+            )
+            return response.data if response and response.data else None
+        except Exception as e:
+            print(f"Error fetching today's outfit: {e}")
+            return None
     
     def _delete_today_daily_outfit(self):
         """Delete today's daily outfit to force regeneration."""
