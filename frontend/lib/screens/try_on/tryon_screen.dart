@@ -1253,7 +1253,10 @@ class _TryOnScreenState extends State<TryOnScreen> {
             } else if (folderId != null) {
               currentOutfits = _savedOutfits.where((o) => o['folder_id'] == folderId).toList();
             } else {
-              currentOutfits = outfits;
+              // For uncategorized folder
+              currentOutfits = _savedOutfits.where((o) => 
+                o['folder_id'] == null || o['folder_id'].toString().isEmpty
+              ).toList();
             }
 
             return Padding(
