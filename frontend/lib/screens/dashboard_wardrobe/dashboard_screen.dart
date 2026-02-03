@@ -43,37 +43,53 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
   
   Future<void> _loadOOTD() async {
-    try {
-      final userId = await LocalAuthStorage.getUserId();
-      if (userId == null) return;
-      
-      final result = await WardrobeApi.fetchDailyOutfits(userId);
-      
+  try {
+    // 1️⃣ Try local cache first
+    final cached = await LocalWardrobeStorage.loadDailyOutfits();
+
+    if (cached != null && cached.isNotEmpty) {
       if (!mounted) return;
-      
-      if (result['status'] == 'completed') {
-        final recommendations = result['recommendations'] as List<dynamic>?;
-        final weather = result['weather'] as Map<String, dynamic>?;
-        
-        setState(() {
-          _ootd = recommendations?.isNotEmpty == true 
-              ? Map<String, dynamic>.from(recommendations!.first) 
-              : null;
-          _weather = weather;
-          _ootdLoading = false;
-        });
-      } else if (result['status'] == 'computing') {
-        // Poll again after a delay
-        Future.delayed(const Duration(seconds: 3), _loadOOTD);
-      } else {
-        setState(() => _ootdLoading = false);
+      setState(() {
+        _ootd = cached.first;
+        _ootdLoading = false;
+      });
+      return; // 👈 IMPORTANT: stop here
+    }
+
+    // 2️⃣ Fallback to backend if no cache
+    final userId = await LocalAuthStorage.getUserId();
+    if (userId == null) return;
+
+    final result = await WardrobeApi.fetchDailyOutfits(userId);
+
+    if (!mounted) return;
+
+    if (result['status'] == 'completed') {
+      final recommendations =
+          (result['recommendations'] as List<dynamic>?)
+              ?.map((e) => Map<String, dynamic>.from(e))
+              .toList();
+
+      if (recommendations != null && recommendations.isNotEmpty) {
+        await LocalWardrobeStorage.saveDailyOutfits(recommendations);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _ootdLoading = false);
-      }
+
+      setState(() {
+        _ootd = recommendations?.first;
+        _ootdLoading = false;
+      });
+    } else if (result['status'] == 'computing') {
+      Future.delayed(const Duration(seconds: 3), _loadOOTD);
+    } else {
+      setState(() => _ootdLoading = false);
+    }
+  } catch (_) {
+    if (mounted) {
+      setState(() => _ootdLoading = false);
     }
   }
+}
+
 
   Future<void> reloadWardrobe() async {
     await _loadWardrobe();
