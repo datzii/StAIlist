@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
+import '../config/config.dart' as config;
 
 class WardrobeApi {
-  static const String baseUrl = "http://localhost:8000";
+  static const String baseUrl = config.baseUrl;
 
   /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
