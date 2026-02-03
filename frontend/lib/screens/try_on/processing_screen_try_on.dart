@@ -14,8 +14,13 @@ class ProcessingScreen extends StatefulWidget {
   State<ProcessingScreen> createState() => _ProcessingScreenState();
 }
 
-class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerProviderStateMixin {
+class _ProcessingScreenState extends State<ProcessingScreen> with TickerProviderStateMixin {
   late AnimationController _controller;
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+  late AnimationController _scaleController;
+  late Animation<double> _scaleAnimation;
+  
   bool _loading = true;
   Map<String, dynamic>? _outfit;
   final TextEditingController _titleController = TextEditingController();
@@ -25,7 +30,32 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
+    
+    // Spinning animation for loading
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+
+    // Fade in animation for result
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeIn,
+    );
+
+    // Scale animation for result
+    _scaleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _scaleAnimation = CurvedAnimation(
+      parent: _scaleController,
+      curve: Curves.easeOutBack,
+    );
 
     _generateOutfit();
     _loadFolders();
@@ -53,10 +83,15 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
         selectedItemIds: widget.selectedItemIds
       );
       if (!mounted) return;
+      
       setState(() {
         _outfit = outfit;
         _loading = false;
       });
+      
+      // Trigger animations
+      _fadeController.forward();
+      _scaleController.forward();
       
     } catch (e) {
       debugPrint("❌ Outfit generation failed: $e");
@@ -68,6 +103,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   @override
   void dispose() {
     _controller.dispose();
+    _fadeController.dispose();
+    _scaleController.dispose();
     _titleController.dispose();
     super.dispose();
   }
@@ -212,13 +249,11 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    Navigator.of(dialogContext).pop(); // Close dialog first
+                    Navigator.of(dialogContext).pop();
                     
-                    // Update outfit with title and folder if provided
                     final userId = await LocalAuthStorage.getUserId() as String;
                     final title = _titleController.text.trim();
                     
-                    // Update the local outfit object immediately
                     if (title.isNotEmpty) {
                       _outfit!['title'] = title;
                     }
@@ -226,7 +261,6 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
                       _outfit!['folder_id'] = tempFolderId;
                     }
                     
-                    // Then try to sync with backend (don't wait for it)
                     if (title.isNotEmpty || tempFolderId != null) {
                       WardrobeApi.updateOutfit(
                         userId: userId,
@@ -240,7 +274,6 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
 
                     if (!mounted) return;
 
-                    // Navigate back immediately with the updated outfit
                     Navigator.of(context).pop({
                       ..._outfit!,
                       'accepted': true,
@@ -264,32 +297,346 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   }
 
   Widget _buildProcessingAnimation() {
-    return Stack(
-      alignment: Alignment.center,
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        SizedBox(
-          width: 150,
-          height: 150,
-          child: CircularProgressIndicator(
-            valueColor: const AlwaysStoppedAnimation<Color>(Config.AppColors.primaryLime),
-            strokeWidth: 2,
-          ),
-        ),
-        RotationTransition(
-          turns: _controller,
-          child: Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
-              gradient: SweepGradient(
-                colors: [Colors.transparent, Config.AppColors.primaryLime.withOpacity(0.5), Colors.transparent],
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            // Outer rotating ring
+            SizedBox(
+              width: 200,
+              height: 200,
+              child: RotationTransition(
+                turns: _controller,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Colors.transparent,
+                        Config.AppColors.primaryLime.withOpacity(0.3),
+                        Config.AppColors.primaryLime.withOpacity(0.6),
+                        Config.AppColors.primaryLime,
+                        Config.AppColors.primaryLime.withOpacity(0.6),
+                        Config.AppColors.primaryLime.withOpacity(0.3),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
+            // Middle static ring
+            Container(
+              width: 160,
+              height: 160,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.1),
+                  width: 2,
+                ),
+              ),
+            ),
+            // Inner content
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Config.AppColors.primaryLime.withOpacity(0.15),
+              ),
+              child: const Icon(
+                Icons.auto_awesome,
+                color: Config.AppColors.primaryLime,
+                size: 50,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 40),
+        const Text(
+          "Creating your perfect look",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
           ),
         ),
-        const Icon(Icons.auto_awesome, color: Colors.white, size: 40),
+        const SizedBox(height: 12),
+        Text(
+          "AI is mixing and matching...",
+          style: TextStyle(
+            color: Colors.grey[400],
+            fontSize: 14,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOutfitResult() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const SizedBox(height: 40),
+              
+              // Success indicator
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Config.AppColors.primaryLime.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Config.AppColors.primaryLime.withOpacity(0.5),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.check_circle,
+                      color: Config.AppColors.primaryLime,
+                      size: 18,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      "OUTFIT READY",
+                      style: TextStyle(
+                        color: Config.AppColors.primaryLime,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: 24),
+              
+              // Main outfit image
+              ScaleTransition(
+                scale: _scaleAnimation,
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.85,
+                    maxHeight: MediaQuery.of(context).size.height * 0.50,
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Config.AppColors.surfaceDark,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Config.AppColors.primaryLime,
+                      width: 2.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Config.AppColors.primaryLime.withOpacity(0.3),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: CachedNetworkImage(
+                      imageUrl: _outfit!['image_url'],
+                      fit: BoxFit.contain,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      placeholder: (context, url) => Container(
+                        color: Colors.black.withOpacity(0.1),
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Config.AppColors.primaryLime,
+                          ),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.black.withOpacity(0.2),
+                        child: const Icon(
+                          Icons.broken_image,
+                          color: Colors.white54,
+                          size: 64,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 24),
+              
+              // Outfit details
+              Container(
+                width: MediaQuery.of(context).size.width * 0.85,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Config.AppColors.surfaceDark,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withOpacity(0.05)),
+                ),
+                child: Column(
+                  children: [
+                    _buildDetailRow(
+                      Icons.event,
+                      "Occasion",
+                      _outfit!['occasion'] ?? 'Casual',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      Icons.wb_sunny,
+                      "Weather",
+                      _outfit!['weather_context'] ?? 'Any',
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: 32),
+              
+              // Action buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Decline button
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context, {
+                          ..._outfit!,
+                          'accepted': false,
+                        }),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.white.withOpacity(0.3), width: 1.5),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(Icons.close, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              "Decline",
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Save button
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _showSaveDialog,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Config.AppColors.primaryLime,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(Icons.favorite, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              "Save Outfit",
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // AI attribution
+              Text(
+                "✨ Generated with AI Diffusion",
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey[600],
+                  letterSpacing: 0.5,
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Config.AppColors.primaryLime.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            icon,
+            color: Config.AppColors.primaryLime,
+            size: 18,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                color: Colors.grey[500],
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -297,102 +644,11 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0.3,
-              child: CachedNetworkImage(
-                imageUrl:
-                    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000",
-                fit: BoxFit.cover,
-                fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
-              ),
-            ),
-          ),
-          Center(
-            child: _loading
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildProcessingAnimation(),
-                      const SizedBox(height: 40),
-                      const Text(
-                        "Processing your outfit...",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CachedNetworkImage(
-                        imageUrl: _outfit!['image_url'],
-                        height: 400,
-                        fit: BoxFit.contain,
-                        placeholder: (context, url) => const SizedBox(
-                          height: 400,
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Config.AppColors.primaryLime,
-                            ),
-                          ),
-                        ),
-                        errorWidget: (context, url, error) => const Icon(
-                          Icons.broken_image,
-                          color: Colors.white54,
-                          size: 64,
-                        ),
-                        fadeInDuration: Duration.zero,
-                        fadeOutDuration: Duration.zero,
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        "Occasion: ${_outfit!['occasion']}",
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      Text(
-                        "Weather: ${_outfit!['weather_context']}",
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          OutlinedButton(
-                            onPressed: () => Navigator.pop(context, {
-                              ..._outfit!,
-                              'accepted': false,
-                            }),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Colors.white54),
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Text("Decline"),
-                          ),
-                          const SizedBox(width: 16),
-                          ElevatedButton(
-                            onPressed: () => _showSaveDialog(),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Config.AppColors.primaryLime,
-                              foregroundColor: Colors.black,
-                            ),
-                            child: const Text("Save Outfit"),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-          ),
-        ],
+      backgroundColor: Config.AppColors.backgroundDark,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: _buildProcessingAnimation())
+            : _buildOutfitResult(),
       ),
     );
   }
