@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const baseUrl = 'http://localhost:8000';
+
 // --- CONFIGURATION OF THEME & COLORS ---
 class AppColors {
   static const primary = Color(0xFF7317cf);
@@ -10,8 +12,6 @@ class AppColors {
   static const textPrimary = Colors.white;
   static const textSecondary = Color(0xFF734e97);
 }
-
-const userId = "e25d8d53-6bd6-433e-8d1a-65634f9ce4b1";
 
 // Map colors for clothing types, seasons, colors, and materials
 Color colorForCategory(String value) {

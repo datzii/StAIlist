@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../config/config.dart' as config;
 
 class AuthApi {
-  static const String baseUrl = "http://localhost:8000";
+  static const String baseUrl = config.baseUrl;
 
   static Future<Map<String, dynamic>> login({
     required String email,
