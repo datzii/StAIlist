@@ -102,6 +102,13 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
     } catch (e) {
       if (mounted) {
         setState(() => _status = DailyOutfitStatus.failed);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to load daily outfits'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -152,7 +159,11 @@ class _OutfitRecommenderScreenState extends State<OutfitRecommenderScreen> with 
           _isLoading = false;
           // Show error
            ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Error fetching recommendations: $e")),
+            const SnackBar(
+              content: Text('Failed to load recommendations'),
+              duration: Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         });
       }

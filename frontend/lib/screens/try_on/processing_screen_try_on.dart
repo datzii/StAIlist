@@ -72,6 +72,15 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
       }
     } catch (e) {
       debugPrint("❌ Failed to load folders: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to load folder'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -97,6 +106,14 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
       debugPrint("❌ Outfit generation failed: $e");
       if (!mounted) return;
       setState(() => _loading = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to generate outfit'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -250,34 +267,44 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                 ElevatedButton(
                   onPressed: () async {
                     Navigator.of(dialogContext).pop();
-                    
-                    final userId = await LocalAuthStorage.getUserId() as String;
-                    final title = _titleController.text.trim();
-                    
-                    if (title.isNotEmpty) {
-                      _outfit!['title'] = title;
-                    }
-                    if (tempFolderId != null) {
-                      _outfit!['folder_id'] = tempFolderId;
-                    }
-                    
-                    if (title.isNotEmpty || tempFolderId != null) {
-                      WardrobeApi.updateOutfit(
-                        userId: userId,
-                        outfitId: _outfit!['id'].toString(),
-                        title: title.isNotEmpty ? title : null,
-                        folderId: tempFolderId,
-                      ).catchError((e) {
-                        debugPrint("❌ Failed to update outfit: $e");
+                    try{                    
+                      final userId = await LocalAuthStorage.getUserId() as String;
+                      final title = _titleController.text.trim();
+                      
+                      if (title.isNotEmpty) {
+                        _outfit!['title'] = title;
+                      }
+                      if (tempFolderId != null) {
+                        _outfit!['folder_id'] = tempFolderId;
+                      }
+                      
+                      if (title.isNotEmpty || tempFolderId != null) {
+                        await WardrobeApi.updateOutfit(
+                          userId: userId,
+                          outfitId: _outfit!['id'].toString(),
+                          title: title.isNotEmpty ? title : null,
+                          folderId: tempFolderId,
+                        );
+                      }
+
+                      if (!mounted) return;
+
+                      Navigator.of(context).pop({
+                        ..._outfit!,
+                        'accepted': true,
                       });
+                    } catch (e) {
+                      debugPrint("❌ Failed to update outfit: $e");
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Failed to save outfit'),
+                            duration: Duration(seconds: 2),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
                     }
-
-                    if (!mounted) return;
-
-                    Navigator.of(context).pop({
-                      ..._outfit!,
-                      'accepted': true,
-                    });
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Config.AppColors.primaryLime,
@@ -582,7 +609,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
               
               // AI attribution
               Text(
-                "✨ Generated with AI Diffusion",
+                "✨ Generated with AI Stylist",
                 style: TextStyle(
                   fontSize: 11,
                   color: Colors.grey[600],

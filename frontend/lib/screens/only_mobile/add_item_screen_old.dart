@@ -166,7 +166,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
       print("Error uploading clothing item: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to upload clothing item: $e")),
+          const SnackBar(
+            content: Text('Failed to upload clothing item'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {

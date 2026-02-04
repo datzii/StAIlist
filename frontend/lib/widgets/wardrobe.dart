@@ -111,7 +111,7 @@ class InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTic
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text("Mi Armario", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+              const Text("My Closet", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: Colors.brown[800], borderRadius: BorderRadius.circular(12), border: Border.all(color: woodLight)),
@@ -122,7 +122,7 @@ class InteractiveWardrobeState extends State<InteractiveWardrobe> with SingleTic
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : Text(
-                  "$_totalItems Prendas",
+                  "$_totalItems Clothes",
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,

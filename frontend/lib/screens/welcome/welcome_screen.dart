@@ -59,8 +59,17 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       );
 
       unawaited(_warmUpDailyOutfits(userId));
-    } catch (_) {
+    } catch (e) {
       setState(() => _loading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to load wardrobe'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -206,25 +215,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               ),
             ),
           ),
-
-          // 🌟 Grain texture overlay
+          // 🌟 Grain texture overlay (procedural)
           Positioned.fill(
-            child: Opacity(
-              opacity: 0.03,
-              child: Container(
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: NetworkImage(
-                      'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="1"/></svg>',
-                    ),
-                    repeat: ImageRepeat.repeat,
-                    scale: 0.5,
-                  ),
-                ),
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: GrainPainter(),
               ),
             ),
           ),
-
           // 📱 Main Content
           SafeArea(
             child: AnimatedBuilder(
@@ -716,4 +714,22 @@ class _MeshGradientPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MeshGradientPainter oldDelegate) => true;
+}
+
+class GrainPainter extends CustomPainter {
+  final math.Random _rand = math.Random();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.white.withOpacity(0.04);
+
+    for (int i = 0; i < size.width * size.height * 0.002; i++) {
+      final x = _rand.nextDouble() * size.width;
+      final y = _rand.nextDouble() * size.height;
+      canvas.drawRect(Rect.fromLTWH(x, y, 1, 1), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => true;
 }
