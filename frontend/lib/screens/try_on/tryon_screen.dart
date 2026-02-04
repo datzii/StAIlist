@@ -67,6 +67,13 @@ class _TryOnScreenState extends State<TryOnScreen> {
       }
     } catch (e) {
       debugPrint("❌ Failed to load folders: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to fetch folders'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -81,7 +88,11 @@ class _TryOnScreenState extends State<TryOnScreen> {
       debugPrint("❌ Failed to create folder: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to create folder")),
+          const SnackBar(
+            content: Text('Failed to create folder'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     }
@@ -103,6 +114,15 @@ class _TryOnScreenState extends State<TryOnScreen> {
       await LocalWardrobeStorage.saveOutfits(_savedOutfits);
     } catch (e) {
       debugPrint("❌ Failed to delete folder: $e");
+      if (mounted){
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to delete folder'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -120,6 +140,15 @@ class _TryOnScreenState extends State<TryOnScreen> {
       await LocalWardrobeStorage.saveOutfits(_savedOutfits);
     } catch (e) {
       debugPrint("❌ Failed to move outfit: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to move outfit'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -152,7 +181,11 @@ class _TryOnScreenState extends State<TryOnScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Error al eliminar el outfit")),
+          const SnackBar(
+            content: Text('Failed to delete outfit'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     }
@@ -505,7 +538,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
               const SizedBox(height: 30),
               _buildTryOnButton(jackets, tops, bottoms, dresses, shoes, accessories),
               const SizedBox(height: 10),
-              Center(child: Text("✨ Generated with AI Diffusion", style: TextStyle(fontSize: 10, color: Colors.grey[600]))),
+              Center(child: Text("✨ Generated with AI Stylist", style: TextStyle(fontSize: 10, color: Colors.grey[600]))),
               const SizedBox(height: 40),
               _buildSavedSection(),
               const SizedBox(height: 40),
@@ -553,7 +586,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
-                  "CONJUNTO",
+                  "OUTFIT",
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -573,7 +606,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
-                  "VESTIDOS",
+                  "DRESSES",
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -884,7 +917,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
             Icon(Icons.accessibility_new),
             SizedBox(width: 8),
             Text(
-              "Probar en mi foto",
+              "Try On with My Avatar",
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             SizedBox(width: 4),
@@ -1680,6 +1713,15 @@ class _TryOnScreenState extends State<TryOnScreen> {
                     onRenamed?.call();
                   } catch (e) {
                     debugPrint("❌ Failed to rename outfit: $e");
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Failed to update outfit'),
+                          duration: Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
                   }
                 }
               },
@@ -1885,6 +1927,15 @@ class _TryOnScreenState extends State<TryOnScreen> {
       );
     } catch (e) {
       debugPrint("❌ Failed to sync favorite status: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to update outfit'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 

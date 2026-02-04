@@ -74,7 +74,12 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
       debugPrint("Update item error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to update item")),
+          SnackBar(
+            content: const Text("Failed to update clothing item"),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red[900],
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {

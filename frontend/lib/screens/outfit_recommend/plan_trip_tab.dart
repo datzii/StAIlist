@@ -154,6 +154,14 @@ class _PlanTripTabState extends State<PlanTripTab> {
           _errorMessage = 'Failed to generate outfits: $e';
           _isLoadingOutfits = false;
         });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to generate trip outfits'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }

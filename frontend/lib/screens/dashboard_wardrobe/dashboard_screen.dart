@@ -46,7 +46,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   
   Future<void> _loadOOTD() async {
   try {
-    // 1️⃣ Try local cache first
+    // Try local cache first
     final cached = await LocalWardrobeStorage.loadDailyOutfits();
 
     if (cached != null && cached.isNotEmpty) {
@@ -55,10 +55,10 @@ class DashboardScreenState extends State<DashboardScreen> {
         _ootd = cached.first;
         _ootdLoading = false;
       });
-      return; // 👈 IMPORTANT: stop here
+      return;
     }
 
-    // 2️⃣ Fallback to backend if no cache
+    // Fallback to backend if no cache
     final userId = await LocalAuthStorage.getUserId();
     if (userId == null) return;
 
@@ -85,9 +85,18 @@ class DashboardScreenState extends State<DashboardScreen> {
     } else {
       setState(() => _ootdLoading = false);
     }
-  } catch (_) {
+  } catch (e) {
+    debugPrint("❌ Failed to load OOTD: $e");
     if (mounted) {
       setState(() => _ootdLoading = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to load outfit of the day'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 }
@@ -204,7 +213,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      "My Wadrope",
+                      "My Wardrobe",
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primaryLime),
                     ),
                     Text(

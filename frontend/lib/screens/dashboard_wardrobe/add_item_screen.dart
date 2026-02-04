@@ -9,6 +9,7 @@ import '../../services/wardrobe_api.dart';
 import '../../widgets/glass_button.dart';
 import 'review_item_screen.dart';
 import '../../services/local_auth_storage.dart';
+import '../../config/config.dart' as Config;
 
 class AddItemScreen extends StatefulWidget {
   const AddItemScreen({super.key});
@@ -17,7 +18,7 @@ class AddItemScreen extends StatefulWidget {
   State<AddItemScreen> createState() => _AddItemScreenState();
 }
 
-class _AddItemScreenState extends State<AddItemScreen> {
+class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateMixin {
   CameraController? _controller;
   Future<void>? _initializeControllerFuture;
 
@@ -27,9 +28,42 @@ class _AddItemScreenState extends State<AddItemScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _isProcessing = false;
 
+  late AnimationController _uploadController;
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+  late AnimationController _scaleController;
+  late Animation<double> _scaleAnimation;
+
   @override
   void initState() {
     super.initState();
+
+    // Upload animation
+    _uploadController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+
+    // Fade in animation
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeIn,
+    );
+
+    // Scale animation
+    _scaleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _scaleAnimation = CurvedAnimation(
+      parent: _scaleController,
+      curve: Curves.easeOutBack,
+    );
+
     if (!kIsWeb) _setupCamera();
   }
 
@@ -54,6 +88,9 @@ class _AddItemScreenState extends State<AddItemScreen> {
   @override
   void dispose() {
     _controller?.dispose();
+    _uploadController.dispose();
+    _fadeController.dispose();
+    _scaleController.dispose();
     super.dispose();
   }
 
@@ -67,6 +104,10 @@ class _AddItemScreenState extends State<AddItemScreen> {
       setState(() {
         _capturedImage = file;
       });
+
+      // Trigger animations
+      _fadeController.forward();
+      _scaleController.forward();
     } catch (e) {
       debugPrint("Take picture error: $e");
     }
@@ -88,8 +129,20 @@ class _AddItemScreenState extends State<AddItemScreen> {
           _capturedImage = image;
         });
       }
+
+      // Trigger animations
+      _fadeController.forward();
+      _scaleController.forward();
     } catch (e) {
       debugPrint("Pick image error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Error: $e"),
+            backgroundColor: Colors.red[900],
+          ),
+        );
+      }
     }
   }
 
@@ -130,7 +183,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
       debugPrint("Upload item error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to upload item")),
+          SnackBar(
+            content: const Text("Failed to upload clothing item"),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red[900],
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {
@@ -143,48 +201,349 @@ class _AddItemScreenState extends State<AddItemScreen> {
       _capturedImage = null;
       _webImageBytes = null;
     });
+
+    // Reset animations
+    _fadeController.reset();
+    _scaleController.reset();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final showCamera =
-        !kIsWeb && _controller != null && _capturedImage == null;
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          if (showCamera)
-            FutureBuilder(
-              future: _initializeControllerFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.done) {
-                  return CameraPreview(_controller!);
-                }
-                return const Center(child: CircularProgressIndicator());
-              },
-            )
-          else if (_capturedImage != null)
-            Positioned.fill(
-              child: kIsWeb
-                  ? Image.memory(_webImageBytes!, fit: BoxFit.cover)
-                  : Image.file(
-                      File(_capturedImage!.path),
-                      fit: BoxFit.cover,
+  Widget _buildProcessingAnimation() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            // Outer rotating ring
+            SizedBox(
+              width: 180,
+              height: 180,
+              child: RotationTransition(
+                turns: _uploadController,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Colors.transparent,
+                        Config.AppColors.primaryLime.withOpacity(0.3),
+                        Config.AppColors.primaryLime.withOpacity(0.6),
+                        Config.AppColors.primaryLime,
+                        Config.AppColors.primaryLime.withOpacity(0.6),
+                        Config.AppColors.primaryLime.withOpacity(0.3),
+                        Colors.transparent,
+                      ],
                     ),
-            )
-          else
-            const Center(
-              child: Text(
-                "Select an image",
-                style: TextStyle(color: Colors.white),
+                  ),
+                ),
               ),
             ),
+            // Middle static ring
+            Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.1),
+                  width: 2,
+                ),
+              ),
+            ),
+            // Inner content
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Config.AppColors.primaryLime.withOpacity(0.15),
+              ),
+              child: const Icon(
+                Icons.checkroom,
+                color: Config.AppColors.primaryLime,
+                size: 45,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        const Text(
+          "Processing your item",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "AI is analyzing...",
+          style: TextStyle(
+            color: Colors.grey[400],
+            fontSize: 14,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
+    );
+  }
 
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
+  Widget _buildCameraView() {
+    return Stack(
+      children: [
+        // Camera preview
+        Positioned.fill(
+          child: FutureBuilder(
+            future: _initializeControllerFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.done) {
+                return CameraPreview(_controller!);
+              }
+              return Container(
+                color: Colors.black,
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    color: Config.AppColors.primaryLime,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+
+        // Guide overlay
+        Positioned.fill(
+          child: CustomPaint(
+            painter: ItemGuidePainter(),
+          ),
+        ),
+
+        // Top bar
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withOpacity(0.7),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GlassIconButton(
+                      icon: Icons.close,
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const Text(
+                      "Add Item",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 40),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Bottom controls
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [
+                  Config.AppColors.backgroundDark.withOpacity(0.95),
+                  Config.AppColors.backgroundDark.withOpacity(0.7),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 40),
+                child: Column(
+                  children: [
+                    // Instructions
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Config.AppColors.surfaceDark.withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.1),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: Config.AppColors.primaryLime,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Center the item in the frame",
+                            style: TextStyle(
+                              color: Colors.grey[300],
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Controls
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Gallery button
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Config.AppColors.surfaceDark,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.2),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.photo_library,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                            onPressed: _pickFromGallery,
+                          ),
+                        ),
+
+                        // Capture button
+                        GestureDetector(
+                          onTap: _takePicture,
+                          child: Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Config.AppColors.primaryLime,
+                                width: 4,
+                              ),
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                decoration: const BoxDecoration(
+                                  color: Config.AppColors.primaryLime,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Spacer for symmetry
+                        const SizedBox(width: 56),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImagePreview() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: Stack(
+        children: [
+          // Image preview
+          Positioned.fill(
+            child: Container(
+              color: Config.AppColors.backgroundDark,
+              child: Center(
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.of(context).size.width * 0.9,
+                      maxHeight: MediaQuery.of(context).size.height * 0.6,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: Config.AppColors.primaryLime,
+                        width: 2.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Config.AppColors.primaryLime.withOpacity(0.3),
+                          blurRadius: 20,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: kIsWeb
+                          ? Image.memory(_webImageBytes!, fit: BoxFit.cover)
+                          : Image.file(
+                              File(_capturedImage!.path),
+                              fit: BoxFit.cover,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Top bar
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Config.AppColors.backgroundDark,
+                    Config.AppColors.backgroundDark.withOpacity(0.7),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -194,9 +553,10 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         onTap: () => Navigator.pop(context),
                       ),
                       const Text(
-                        "Add Item",
+                        "Preview Item",
                         style: TextStyle(
                           color: Colors.white,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -204,66 +564,345 @@ class _AddItemScreenState extends State<AddItemScreen> {
                     ],
                   ),
                 ),
+              ),
+            ),
+          ),
 
-                const Spacer(),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 30, vertical: 40),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(30)),
-                  ),
-                  child: _capturedImage == null
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.photo_library,
-                                  color: Colors.white),
-                              onPressed: _pickFromGallery,
+          // Bottom controls
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Config.AppColors.backgroundDark,
+                    Config.AppColors.backgroundDark.withOpacity(0.7),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Row(
+                    children: [
+                      // Retake button
+                      Expanded(
+                        child: SizedBox(
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: _retakePicture,
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: Colors.white.withOpacity(0.3),
+                                width: 1.5,
+                              ),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(26),
+                              ),
                             ),
-                            if (!kIsWeb)
-                              GestureDetector(
-                                onTap: _takePicture,
-                                child: Container(
-                                  width: 80,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color: Colors.white, width: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: const [
+                                Icon(Icons.refresh, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  "Retake",
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              )
-                            else
-                              const SizedBox(width: 80),
-                            const SizedBox(width: 48),
-                          ],
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            ElevatedButton(
-                              onPressed: _retakePicture,
-                              child: const Text("Retake"),
+                              ],
                             ),
-                            ElevatedButton(
-                              onPressed:
-                                  _isProcessing ? null : _processPicture,
-                              child: _isProcessing
-                                  ? const CircularProgressIndicator()
-                                  : const Text("Use Photo"),
-                            ),
-                          ],
+                          ),
                         ),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      // Use Photo button
+                      Expanded(
+                        child: SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _isProcessing ? null : _processPicture,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Config.AppColors.primaryLime,
+                              foregroundColor: Colors.black,
+                              elevation: 0,
+                              disabledBackgroundColor: Config.AppColors.primaryLime.withOpacity(0.5),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(26),
+                              ),
+                            ),
+                            child: _isProcessing
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.black,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [
+                                      Icon(Icons.add_circle, size: 20),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        "Add Item",
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildEmptyState() {
+    return Container(
+      color: Config.AppColors.backgroundDark,
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Top bar
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GlassIconButton(
+                    icon: Icons.close,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const Text(
+                    "Add Item",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                ],
+              ),
+            ),
+
+            const Spacer(),
+
+            // Empty state content
+            Column(
+              children: [
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Config.AppColors.surfaceDark,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Config.AppColors.primaryLime.withOpacity(0.3),
+                      width: 2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.checkroom,
+                    size: 60,
+                    color: Config.AppColors.primaryLime,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  "Add a Clothing Item",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Choose a photo from your gallery",
+                  style: TextStyle(
+                    color: Colors.grey[400],
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+
+            const Spacer(),
+
+            // Gallery button
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _pickFromGallery,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Config.AppColors.primaryLime,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: const [
+                      Icon(Icons.photo_library, size: 22),
+                      SizedBox(width: 10),
+                      Text(
+                        "Choose from Gallery",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showCamera =
+        !kIsWeb && _controller != null && _capturedImage == null;
+
+    return Scaffold(
+      backgroundColor: Config.AppColors.backgroundDark,
+      body: _isProcessing
+          ? Center(child: _buildProcessingAnimation())
+          : showCamera
+              ? _buildCameraView()
+              : _capturedImage != null
+                  ? _buildImagePreview()
+                  : _buildEmptyState(),
+    );
+  }
+}
+
+// Custom painter for item guide rectangle
+class ItemGuidePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2.2);
+    final rectWidth = size.width * 0.7;
+    final rectHeight = size.height * 0.5;
+
+    final rect = Rect.fromCenter(
+      center: center,
+      width: rectWidth,
+      height: rectHeight,
+    );
+
+    // Dark overlay
+    final overlayPaint = Paint()
+      ..color = Colors.black.withOpacity(0.6)
+      ..style = PaintingStyle.fill;
+
+    final path = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(20)))
+      ..fillType = PathFillType.evenOdd;
+
+    canvas.drawPath(path, overlayPaint);
+
+    // Guide rectangle border
+    final borderPaint = Paint()
+      ..color = Config.AppColors.primaryLime
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(20)),
+      borderPaint,
+    );
+
+    // Corner markers
+    final cornerPaint = Paint()
+      ..color = Config.AppColors.primaryLime
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+
+    const cornerLength = 30.0;
+
+    // Top-left corner
+    canvas.drawLine(
+      Offset(rect.left, rect.top),
+      Offset(rect.left + cornerLength, rect.top),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(rect.left, rect.top),
+      Offset(rect.left, rect.top + cornerLength),
+      cornerPaint,
+    );
+
+    // Top-right corner
+    canvas.drawLine(
+      Offset(rect.right, rect.top),
+      Offset(rect.right - cornerLength, rect.top),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(rect.right, rect.top),
+      Offset(rect.right, rect.top + cornerLength),
+      cornerPaint,
+    );
+
+    // Bottom-left corner
+    canvas.drawLine(
+      Offset(rect.left, rect.bottom),
+      Offset(rect.left + cornerLength, rect.bottom),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(rect.left, rect.bottom),
+      Offset(rect.left, rect.bottom - cornerLength),
+      cornerPaint,
+    );
+
+    // Bottom-right corner
+    canvas.drawLine(
+      Offset(rect.right, rect.bottom),
+      Offset(rect.right - cornerLength, rect.bottom),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(rect.right, rect.bottom),
+      Offset(rect.right, rect.bottom - cornerLength),
+      cornerPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
