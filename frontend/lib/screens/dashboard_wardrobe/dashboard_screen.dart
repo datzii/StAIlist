@@ -9,7 +9,6 @@ import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
 import '../../widgets/wardrobe.dart';
 import '../welcome/welcome_screen.dart';
-import '../try_on/processing_screen_try_on.dart';
 import 'add_avatar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -228,7 +227,7 @@ class DashboardScreenState extends State<DashboardScreen> {
             ),
 
             const SizedBox(height: 20),
-            
+
             // Weather & OOTD Section
             _buildWeatherAndOOTD(),
 
@@ -265,10 +264,10 @@ class DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       const Text(
                         "Wardrobe Analytics",
-                        style: TextStyle(
-                          color: Colors.white,
+              style: TextStyle(
+                color: Colors.white,
                           fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.bold,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -357,7 +356,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                     ? CrossFadeState.showSecond 
                     : CrossFadeState.showFirst,
                 firstChild: Column(
-                  children: [
+                children: [
                     // Show only the main dashboard (Color Palette)
                     _buildAnalyticsCard(title: "Color Palette", attributeKey: "color"),
                     const SizedBox(height: 12),
@@ -407,12 +406,12 @@ class DashboardScreenState extends State<DashboardScreen> {
                 secondChild: Column(
                   children: [
                     _buildAnalyticsCard(title: "Color Palette", attributeKey: "color"),
-                    const SizedBox(height: 16),
+                  const SizedBox(height: 16),
                     _buildAnalyticsCard(title: "Clothing Types", attributeKey: "type"),
-                    const SizedBox(height: 16),
+                  const SizedBox(height: 16),
                     _buildAnalyticsCard(title: "Seasonal Mix", attributeKey: "season"),
-                    const SizedBox(height: 16),
-                    _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
+                  const SizedBox(height: 16),
+                  _buildAnalyticsCard(title: "Materials", attributeKey: "material"),
                     const SizedBox(height: 12),
                     // Collapse button
                     GestureDetector(
@@ -528,6 +527,11 @@ class DashboardScreenState extends State<DashboardScreen> {
             
             // ---------------- FORGOTTEN ITEMS (SUSTAINABILITY) ----------------
             _buildForgottenItemsSection(),
+            
+            const SizedBox(height: 32),
+            
+            // ---------------- AI RECOMMENDED ITEMS ----------------
+            _buildAIRecommendedItemsSection(),
             
             const SizedBox(height: 80),
           ],
@@ -966,7 +970,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+          Text(
                     "Creating your Outfit of the Day...",
                     style: TextStyle(
                       color: Colors.grey[500],
@@ -1052,10 +1056,10 @@ class DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Text(
                     "$temp°C",
-                    style: const TextStyle(
+            style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+              color: Colors.white,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1071,7 +1075,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               Text(
                 description,
                 style: TextStyle(
-                  fontSize: 12,
+              fontSize: 12,
                   color: Colors.grey[500],
                 ),
               ),
@@ -1095,7 +1099,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   color: Colors.black,
                   fontSize: 10,
-                  fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.bold,
                   letterSpacing: 1,
                 ),
               ),
@@ -1183,36 +1187,32 @@ class DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              // Try On Button
+              // Try On Button (Mocked - disabled)
               GestureDetector(
-                onTap: () => _onTryOnOOTD(items),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLime,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primaryLime.withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.checkroom, color: Colors.black, size: 18),
-                      SizedBox(width: 6),
-                      Text(
-                        "Try On",
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                onTap: () => _showMockedTryOnMessage(),
+                child: Opacity(
+                  opacity: 0.6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[700],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.checkroom, color: Colors.white, size: 18),
+                        SizedBox(width: 6),
+                        Text(
+                          "Try On",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1223,14 +1223,93 @@ class DashboardScreenState extends State<DashboardScreen> {
     );
   }
   
-  void _onTryOnOOTD(List<dynamic> items) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProcessingScreen(
-          selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
-          selectedItemIds: items.map((e) => e['id'] as String).toList(),
+  void _showMockedTryOnMessage() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLime.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome,
+                color: AppColors.primaryLime,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                "Try On Feature",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLime.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.primaryLime.withOpacity(0.3),
+                ),
+              ),
+              child: const Icon(
+                Icons.checkroom,
+                color: AppColors.primaryLime,
+                size: 48,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              "This feature is coming soon!",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              "You'll be able to try on recommended items and see how they look with your current wardrobe before purchasing.",
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 13,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              "Got it",
+              style: TextStyle(
+                color: AppColors.primaryLime,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1351,7 +1430,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             child: Row(
-              children: [
+            children: [
                 const Icon(
                   Icons.warning_amber_rounded,
                   color: Color(0xFFFFB74D),
@@ -1591,9 +1670,9 @@ class DashboardScreenState extends State<DashboardScreen> {
                         width: 2,
                       ),
                     ),
-                    child: Row(
+                      child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
+                        children: [
                         const Icon(Icons.people, color: Color(0xFF4CAF50), size: 18),
                         const SizedBox(width: 8),
                         const Text(
@@ -1714,6 +1793,790 @@ class DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+  
+  // ---------------- AI RECOMMENDED ITEMS ----------------
+  List<Map<String, dynamic>> _getAIRecommendedItems() {
+    // Mocked recommended items based on wardrobe analysis
+    return [
+      {
+        'id': 'rec_1',
+        'name': 'Classic Black Trousers',
+        'type': 'pants',
+        'image_url': 'https://static.zara.net/assets/public/8856/6a18/a37f42bea465/47ba3ce51556/04337999800-e1/04337999800-e1.jpg?ts=1753725354176&w=1280',
+        'store': 'Zara',
+        'price': 29.99,
+        'currency': '€',
+        'reason': 'You don\'t have any black pants in your wardrobe. An essential basic that goes with everything.',
+        'color': 'black',
+        'material': 'cotton',
+      },
+      {
+        'id': 'rec_2',
+        'name': 'White Linen Shirt',
+        'type': 'shirt',
+        'image_url': 'https://images.squarespace-cdn.com/content/v1/57baef93cd0f68daca6084ae/facc3240-5ebf-41cc-9421-87eaf1221a76/unnamed+%283%29.png',
+        'store': 'Mango',
+        'price': 35.90,
+        'currency': '€',
+        'reason': 'Your wardrobe needs more white clothes. This linen shirt is perfect for summer and goes well with your beige pants.',
+        'color': 'white',
+        'material': 'linen',
+      },
+    ];
+  }
+  
+  Widget _buildAIRecommendedItemsSection() {
+    final recommendedItems = _getAIRecommendedItems();
+    
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryLime.withOpacity(0.15),
+            AppColors.surfaceDark,
+            AppColors.surfaceDark,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: AppColors.primaryLime.withOpacity(0.3),
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryLime.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with AI badge
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.primaryLime,
+                      AppColors.primaryLime.withOpacity(0.7),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryLime.withOpacity(0.4),
+                      blurRadius: 12,
+                      spreadRadius: 0,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  color: Colors.black,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          "AI Style Recommendations",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLime,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            "NEW",
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "Clothes that complete your wardrobe perfectly",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          
+          const SizedBox(height: 24),
+          
+          // Recommended items
+          ...recommendedItems.map((item) => _buildRecommendedItemCard(item)),
+          
+          const SizedBox(height: 20),
+          
+          // CTA Button
+          GestureDetector(
+            onTap: () => _showAISuggestedOutfits(recommendedItems),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primaryLime,
+                    AppColors.primaryLime.withOpacity(0.8),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryLime.withOpacity(0.4),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.visibility, color: Colors.black, size: 22),
+                  SizedBox(width: 10),
+                  Text(
+                    "View AI Suggested Outfits",
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_rounded, color: Colors.black, size: 20),
+                ],
+              ),
+            ),
+          ),
+          
+          const SizedBox(height: 12),
+          
+          // Feature highlight
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.primaryLime.withOpacity(0.2),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.psychology,
+                  color: AppColors.primaryLime,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                    "✨ Try on these clothes to see how they look. The AI shows you complete outfits by combining your current wardrobe.",
+                              style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey[300],
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildRecommendedItemCard(Map<String, dynamic> item) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.08),
+        ),
+      ),
+      child: Column(
+        children: [
+          // Image and info row
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Item image
+              Container(
+                width: 100,
+                height: 130,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
+                  ),
+                  border: Border.all(
+                    color: AppColors.primaryLime.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(18),
+                    bottomLeft: Radius.circular(18),
+                  ),
+                  child: CachedNetworkImage(
+                    imageUrl: item['image_url'],
+                    fit: BoxFit.contain,
+                    placeholder: (_, __) => const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    errorWidget: (_, __, ___) => const Icon(
+                      Icons.checkroom,
+                      color: Colors.grey,
+                      size: 40,
+                    ),
+                  ),
+                ),
+              ),
+              
+              // Item details
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Store badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLime.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          item['store'],
+                          style: const TextStyle(
+                            color: AppColors.primaryLime,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      
+                      // Item name
+                      Text(
+                        item['name'],
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      
+                      // Price
+                      Row(
+                        children: [
+                          Text(
+                            "${item['price']}${item['currency']}",
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryLime,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            item['type'],
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          
+          // Reason divider
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  Colors.white.withOpacity(0.1),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          
+          // AI reason
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLime.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.lightbulb_outline,
+                    color: AppColors.primaryLime,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Why do you need it?",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                                color: Colors.grey[400],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item['reason'],
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  void _showAISuggestedOutfits(List<Map<String, dynamic>> recommendedItems) {
+    // Mocked outfits that combine the recommended items with user's wardrobe
+    final mockedOutfits = [
+      {
+        'title': 'Casual Elegance',
+        'description': 'Perfect for everyday',
+        'items': [
+          ..._wardrobe.skip(2).take(1).map((item) => {
+            'id': item['id'],
+            'image_url': item['image_url'],
+            'internal_image_url': item['internal_image_url'],
+          }),
+          {
+            'id': recommendedItems[0]['id'],
+            'image_url': recommendedItems[0]['image_url'],
+            'internal_image_url': recommendedItems[0]['image_url'], // Mocked
+            'is_recommended': true,
+            'store': recommendedItems[0]['store'],
+            'price': recommendedItems[0]['price'],
+          },
+        ],
+      },
+      {
+        'title': 'Summer Fresh',
+        'description': 'Ideal for hot days',
+        'items': [
+          ..._wardrobe.take(1).map((item) => {
+            'id': item['id'],
+            'image_url': item['image_url'],
+            'internal_image_url': item['internal_image_url'],
+          }),
+          {
+            'id': recommendedItems[1]['id'],
+            'image_url': recommendedItems[1]['image_url'],
+            'internal_image_url': recommendedItems[1]['image_url'], // Mocked
+            'is_recommended': true,
+            'store': recommendedItems[1]['store'],
+            'price': recommendedItems[1]['price'],
+          },
+        ],
+      },
+    ];
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundDark,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(28),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle bar
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[600],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            
+            // Header
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryLime,
+                        AppColors.primaryLime.withOpacity(0.7),
+                      ],
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryLime.withOpacity(0.4),
+                        blurRadius: 12,
+                        spreadRadius: 0,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: Colors.black,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "AI Suggested Outfits",
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        "Combine the recommended clothes with your wardrobe",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[400],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            
+            const SizedBox(height: 28),
+            
+            // Outfits list
+            Expanded(
+              child: ListView.builder(
+                itemCount: mockedOutfits.length,
+                itemBuilder: (context, index) {
+                  final outfit = mockedOutfits[index];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 20),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceDark,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: AppColors.primaryLime.withOpacity(0.3),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryLime.withOpacity(0.1),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    outfit['title'] as String,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    outfit['description'] as String,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.grey[400],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            // Try On button (Mocked - disabled)
+                            GestureDetector(
+                              onTap: () => _showMockedTryOnMessage(),
+                              child: Opacity(
+                                opacity: 0.6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[700],
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.checkroom, color: Colors.white, size: 20),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        "Try On",
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        
+                        // Items preview
+                        SizedBox(
+                          height: 120,
+                          child: ListView.builder(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: (outfit['items'] as List).length,
+                            itemBuilder: (context, itemIndex) {
+                              final itemsList = outfit['items'] as List;
+                              final item = itemsList[itemIndex] as Map<String, dynamic>;
+                              final isRecommended = item['is_recommended'] == true;
+                              
+                              return Container(
+                                width: 90,
+                                margin: const EdgeInsets.only(right: 12),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Stack(
+                                      children: [
+                                        Container(
+                                          width: 80,
+                                          height: 80,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(
+                                              color: isRecommended
+                                                  ? AppColors.primaryLime
+                                                  : Colors.white.withOpacity(0.2),
+                                              width: isRecommended ? 3 : 1.5,
+                                            ),
+                                            boxShadow: isRecommended ? [
+                                              BoxShadow(
+                                                color: AppColors.primaryLime.withOpacity(0.3),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ] : null,
+                                          ),
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(14),
+                                            child: CachedNetworkImage(
+                                              imageUrl: item['image_url'],
+                                              fit: BoxFit.contain,
+                                              placeholder: (_, __) => const Center(
+                                                child: SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                ),
+                                              ),
+                                              errorWidget: (_, __, ___) => const Icon(
+                                                Icons.checkroom,
+                                                color: Colors.grey,
+                                                size: 28,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        if (isRecommended)
+                                          Positioned(
+                                            top: -6,
+                                            right: -6,
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primaryLime,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.black,
+                                                  width: 2,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: AppColors.primaryLime.withOpacity(0.5),
+                                                    blurRadius: 6,
+                                                  ),
+                                                ],
+                                              ),
+                                              child: const Icon(
+                                                Icons.add_shopping_cart,
+                                                color: Colors.black,
+                                                size: 16,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    if (isRecommended) ...[
+                                      const SizedBox(height: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryLime.withOpacity(0.2),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          "${(item['price'] as num).toStringAsFixed(2)}€",
+                                          style: const TextStyle(
+                                            color: AppColors.primaryLime,
+                                fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                                    ],
+                        ],
+                      ),
+                    );
+                            },
+                ),
+              ),
+            ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            
+            const SizedBox(height: 16),
+            
+            // Info banner
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLime.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.primaryLime.withOpacity(0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    color: AppColors.primaryLime,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "The clothes marked with 🛒 are recommended. Try them on before buying them.",
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey[300],
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
