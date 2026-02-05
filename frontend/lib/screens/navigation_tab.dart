@@ -5,6 +5,8 @@ import 'dashboard_wardrobe/dashboard_screen.dart';
 import 'try_on/tryon_screen.dart';
 import 'dashboard_wardrobe/add_item_screen.dart';
 import 'outfit_recommend/outfit_screen.dart';
+import 'social/social_screen.dart'; 
+
 // --- NAVEGACIÓ PRINCIPAL I BOTTOM BAR ---
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -32,6 +34,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       _dashboardScreen,
       const TryOnScreen(),  
       const OutfitRecommenderScreen(),
+      const SocialScreen(), // Changed from FriendsScreen()
     ];
   }
 
@@ -74,6 +77,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "My Wardrobe"),
             BottomNavigationBarItem(icon: Icon(Icons.accessibility_new_outlined), activeIcon: Icon(Icons.accessibility_new), label: "Try On"),
             BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "AI Stylist"),
+            BottomNavigationBarItem(icon: Icon(Icons.people_outlined), activeIcon: Icon(Icons.people), label: "Social"), // Changed label and icon if needed
           ],
         ),
       ),
