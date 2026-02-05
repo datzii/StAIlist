@@ -55,7 +55,7 @@ class AuthApi {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  /// Sign in with Google
+    /// Sign in with Google
   static Future<Map<String, dynamic>> signInWithGoogle() async {
     try {
       // Trigger Google Sign-In flow
@@ -68,16 +68,22 @@ class AuthApi {
       // Get authentication tokens
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       
-      if (googleAuth.idToken == null) {
-        throw Exception("Failed to get Google ID token");
+      // On web, idToken might be null, so we use accessToken or email as fallback
+      String? token = googleAuth.idToken ?? googleAuth.accessToken;
+      
+      if (token == null) {
+        throw Exception("Failed to get Google authentication token");
       }
 
-      // Send ID token to backend
+      // Send token and user info to backend
       final response = await http.post(
         Uri.parse("$baseUrl/auth/google/login"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "id_token": googleAuth.idToken,
+          "access_token": googleAuth.accessToken,
+          "email": googleUser.email,
+          "display_name": googleUser.displayName ?? "",
         }),
       );
 
@@ -95,7 +101,9 @@ class AuthApi {
 
   /// Register with Google (for new users who need to set preferences)
   static Future<Map<String, dynamic>> registerWithGoogle({
-    required String idToken,
+    required String? idToken,
+    required String? accessToken,
+    required String email,
     required String displayName,
     List<String>? styles,
   }) async {
@@ -104,6 +112,8 @@ class AuthApi {
       headers: {"Content-Type": "application/json"},
       body: jsonEncode({
         "id_token": idToken,
+        "access_token": accessToken,
+        "email": email,
         "display_name": displayName,
         "styles": styles ?? [],
       }),

@@ -90,7 +90,7 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
       if (result["is_new_user"] == true) {
         // Show dialog to collect display name and styles
         if (!mounted) return;
-        await _showGoogleRegistrationDialog(result["id_token"]);
+        await _showGoogleRegistrationDialog(result);
       } else {
         // Existing user, proceed to main app
         await LocalAuthStorage.saveSession(
@@ -107,7 +107,6 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
         );
       }
     } catch (e) {
-      debugPrint("failed ${e}");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -122,7 +121,7 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
     }
   }
 
-  Future<void> _showGoogleRegistrationDialog(String idToken) async {
+  Future<void> _showGoogleRegistrationDialog(Map<String, dynamic> googleData) async {
     final nameController = TextEditingController();
     final Set<String> selectedStyles = {};
 
@@ -179,7 +178,9 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
                   : () async {
                       try {
                         final result = await AuthApi.registerWithGoogle(
-                          idToken: idToken,
+                          idToken: googleData["id_token"],
+                          accessToken: googleData["access_token"],
+                          email: googleData["email"],
                           displayName: nameController.text.trim(),
                           styles: selectedStyles.toList(),
                         );
@@ -319,7 +320,7 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Image.asset(
-                        'google_logo.png', // Add Google logo asset
+                        'google_logo.png',
                         height: 24,
                         width: 24,
                       ),
