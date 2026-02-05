@@ -51,6 +51,19 @@ class APIUserRegister(BaseModel):
     display_name: str
     styles: Optional[List[str]] = []
 
+class APIGoogleAuth(BaseModel):
+    id_token: Optional[str] = None
+    access_token: Optional[str] = None
+    email: str
+    display_name: str
+
+class APIGoogleRegister(BaseModel):
+    id_token: Optional[str] = None
+    access_token: Optional[str] = None
+    email: str
+    display_name: str
+    styles: Optional[List[str]] = []
+
 # --- OUTFIT FOLDER MODELS ---
 class APICreateFolder(BaseModel):
     user_id: str

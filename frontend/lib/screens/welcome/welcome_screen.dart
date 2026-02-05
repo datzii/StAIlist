@@ -173,7 +173,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     return Scaffold(
       body: Stack(
         children: [
-          // 🎨 Animated gradient background
+          // Animated gradient background
           AnimatedBuilder(
             animation: _gradientController,
             builder: (context, child) {
