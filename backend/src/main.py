@@ -5,7 +5,7 @@ load_dotenv()
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest, APICreateFolder, APIUpdateFolder, APIUpdateOutfit 
+from models.api import APIGenerateOutfit, APIGoogleAuth, APIGoogleRegister, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest, APICreateFolder, APIUpdateFolder, APIUpdateOutfit 
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
 from services.ai_services.daily_outfit_service import GenerateDailyOutfitService
@@ -46,6 +46,22 @@ async def login(payload: APIUserLogin):
 async def register(payload: APIUserRegister):
     service = AuthService()
     return service.register(payload)
+
+@app.post("/auth/google/login")
+async def google_auth(payload: APIGoogleAuth):
+    """
+    Authenticate or register user with Google ID token
+    """
+    service = AuthService()
+    return service.google_auth(payload)
+
+@app.post("/auth/google/register")
+async def google_register(payload: APIGoogleRegister):
+    """
+    Complete registration for new Google users with additional info
+    """
+    service = AuthService()
+    return service.google_register(payload)
 
 @app.post("/clothes/add")
 async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = File(...)):
