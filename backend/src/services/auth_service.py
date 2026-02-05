@@ -180,7 +180,7 @@ class AuthService:
                         "email": email,
                     }
                     
-            except Exception as e:
+            except Exception:
                 # If admin API fails, treat as new user
                 return {
                     "is_new_user": True,

@@ -68,7 +68,6 @@ async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = F
     """
     Classify a clothing item from an image path and return structured attributes.
     """
-    # TODO: IMAGES VIA LIST
     service = ClassifyClothingItemService(
         user_id=user_id,
         image=image
