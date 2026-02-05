@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/screens/try_on/processing_screen_try_on.dart';
 
 import '../../config/config.dart';
 import '../../services/analytics_service.dart';
@@ -1189,30 +1190,34 @@ class DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 8),
               // Try On Button (Mocked - disabled)
               GestureDetector(
-                onTap: () => _showMockedTryOnMessage(),
-                child: Opacity(
-                  opacity: 0.6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[700],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.checkroom, color: Colors.white, size: 18),
-                        SizedBox(width: 6),
-                        Text(
-                          "Try On",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
+                                onTap: () => _onTryOnOOTD(items),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLime,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryLime.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.checkroom, color: Colors.black, size: 18),
+                      SizedBox(width: 6),
+                      Text(
+                        "Try On",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1220,6 +1225,18 @@ class DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ],
+    );
+  }
+  
+  void _onTryOnOOTD(List<dynamic> items) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProcessingScreen(
+          selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
+          selectedItemIds: items.map((e) => e['id'] as String).toList(),
+        ),
+      ),
     );
   }
   
