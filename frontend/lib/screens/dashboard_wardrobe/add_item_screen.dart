@@ -27,6 +27,8 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
   final ImagePicker _picker = ImagePicker();
   bool _isProcessing = false;
+  bool _hasError = false;
+  String _errorMessage = 'Failed to upload item. Please try again.';
 
   late AnimationController _uploadController;
   late AnimationController _fadeController;
@@ -149,7 +151,10 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
   Future<void> _processPicture() async {
     if (_capturedImage == null) return;
 
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _hasError = false;
+    });
 
     try {
       final clothingItem = kIsWeb
@@ -181,19 +186,143 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
       Navigator.pop(context, true);
     } catch (e) {
       debugPrint("Upload item error: $e");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Failed to upload clothing item"),
-            duration: const Duration(seconds: 2),
-            backgroundColor: Colors.red[900],
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+    
+      setState(() {
+        _isProcessing = false;
+        _hasError = true;
+        
+        // Customize error message
+        if (e.toString().contains('Failed to fetch')) {
+          _errorMessage = 'Unable to connect to server. Please check your connection.';
+        } else if (e.toString().contains('500')) {
+          _errorMessage = 'Server error. Please try again later.';
+        } else {
+          _errorMessage = 'Failed to upload item. Please try again.';
+        }
+      });
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
+  }
+
+  Widget _buildErrorState() {
+    return Container(
+      color: Config.AppColors.backgroundDark,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            children: [
+              // Top bar
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GlassIconButton(
+                    icon: Icons.close,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const Text(
+                    "Upload Failed",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                ],
+              ),
+              
+              const Spacer(),
+              
+              // Error content
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 80,
+                  color: Colors.red[300],
+                ),
+              ),
+              
+              const SizedBox(height: 32),
+              
+              const Text(
+                "Upload Failed",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              
+              const SizedBox(height: 12),
+              
+              Text(
+                _errorMessage,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.grey[400],
+                  fontSize: 16,
+                ),
+              ),
+              
+              const Spacer(),
+              
+              // Action buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _hasError = false;
+                            _capturedImage = null;
+                            _webImageBytes = null;
+                          });
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        child: const Text("Retake Photo"),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _processPicture,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Config.AppColors.primaryLime,
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                        child: const Text("Retry Upload"),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _retakePicture() {
@@ -797,7 +926,9 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
     return Scaffold(
       backgroundColor: Config.AppColors.backgroundDark,
-      body: _isProcessing
+      body: _hasError
+        ? _buildErrorState()
+        : _isProcessing
           ? Center(child: _buildProcessingAnimation())
           : showCamera
               ? _buildCameraView()

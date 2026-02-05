@@ -22,6 +22,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
   late Animation<double> _scaleAnimation;
   
   bool _loading = true;
+  bool _hasError = false;
+  String _errorMessage = 'Failed to generate outfit. Please try again.';
   Map<String, dynamic>? _outfit;
   final TextEditingController _titleController = TextEditingController();
   List<Map<String, dynamic>> _folders = [];
@@ -96,6 +98,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
       setState(() {
         _outfit = outfit;
         _loading = false;
+        _hasError = false;
       });
       
       // Trigger animations
@@ -105,15 +108,18 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
     } catch (e) {
       debugPrint("❌ Outfit generation failed: $e");
       if (!mounted) return;
-      setState(() => _loading = false);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to generate outfit'),
-          duration: Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      setState(() {
+        _loading = false;
+        _hasError = true; // Set error state
+        // Customize error message based on exception
+        if (e.toString().contains('Failed to fetch')) {
+          _errorMessage = 'Unable to connect to server. Please check your connection.';
+        } else if (e.toString().contains('500')) {
+          _errorMessage = 'Server error. Please try again later.';
+        } else {
+          _errorMessage = 'Failed to generate outfit. Please try again.';
+        }
+      });
     }
   }
 
@@ -277,6 +283,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                       if (tempFolderId != null) {
                         _outfit!['folder_id'] = tempFolderId;
                       }
+
+                      Navigator.of(dialogContext).pop();
                       
                       if (title.isNotEmpty || tempFolderId != null) {
                         await WardrobeApi.updateOutfit(
@@ -675,8 +683,111 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
       body: SafeArea(
         child: _loading
             ? Center(child: _buildProcessingAnimation())
-            : _buildOutfitResult(),
+            : _hasError
+              ? _buildErrorState()
+              : _buildOutfitResult(),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Error icon
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline,
+                size: 80,
+                color: Colors.red[300],
+              ),
+            ),
+            
+            const SizedBox(height: 32),
+            
+            // Error title
+            const Text(
+              "Generation Failed",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            
+            const SizedBox(height: 12),
+            
+            // Error message
+            Text(
+              _errorMessage,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 16,
+              ),
+            ),
+            
+            const SizedBox(height: 40),
+            
+            // Action buttons
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Go back button
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text("Go Back"),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                
+                const SizedBox(width: 16),
+                
+                // Retry button
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _loading = true;
+                        _hasError = false;
+                      });
+                      _generateOutfit();
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text("Retry"),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Config.AppColors.primaryLime,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
+

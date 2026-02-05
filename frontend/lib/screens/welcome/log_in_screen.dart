@@ -142,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Image.asset(
-                        'assets/google_logo.png', // Add Google logo asset
+                        'google_logo.png',
                         height: 24,
                         width: 24,
                       ),
