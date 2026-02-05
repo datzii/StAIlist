@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:http_parser/http_parser.dart';
+import '../config/config.dart' as config;
 
 class WardrobeApi {
-  static const String baseUrl = "http://localhost:8000";
+  static const String baseUrl = config.baseUrl;
 
   /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {
@@ -167,6 +168,8 @@ class WardrobeApi {
     required String userId,
     required List<String> selectedItems,
     required List<String> selectedItemIds,
+    String? title,
+    String? folderId,
   }) async {
     final response = await http.post(
       Uri.parse("$baseUrl/outfit/generate"),
@@ -175,6 +178,8 @@ class WardrobeApi {
         "user_id": userId,
         "selected_items": selectedItems,
         "selected_item_ids": selectedItemIds,
+        if (title != null) "title": title,
+        if (folderId != null) "folder_id": folderId,
       }),
     );
 
@@ -183,6 +188,85 @@ class WardrobeApi {
     }
 
     return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  static Future<Map<String, dynamic>> updateOutfit({
+    required String userId,
+    required String outfitId,
+    String? title,
+    String? folderId,
+    bool? isFavorite,
+  }) async {
+    final response = await http.put(
+      Uri.parse("$baseUrl/outfit/update/$userId/$outfitId"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        if (title != null) "title": title,
+        if (folderId != null) "folder_id": folderId,
+        if (isFavorite != null) "is_favorite": isFavorite,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to update outfit");
+    }
+
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  // --- OUTFIT FOLDERS ---
+
+  static Future<List<Map<String, dynamic>>> fetchFolders(String userId) async {
+    final response = await http.get(Uri.parse("$baseUrl/outfit/folders/$userId"));
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to load folders");
+    }
+
+    final data = jsonDecode(response.body);
+
+    if (data is List) {
+      return data
+          .map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } else {
+      throw Exception("Unexpected data format: ${data.runtimeType}");
+    }
+  }
+
+  static Future<Map<String, dynamic>> createFolder({
+    required String userId,
+    required String name,
+    bool isFavorites = false,
+  }) async {
+    final response = await http.post(
+      Uri.parse("$baseUrl/outfit/folders/create"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "user_id": userId,
+        "name": name,
+        "is_favorites": isFavorites,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to create folder");
+    }
+
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  static Future<void> deleteFolder({
+    required String userId,
+    required String folderId,
+  }) async {
+    final response = await http.delete(
+      Uri.parse("$baseUrl/outfit/folders/delete/$userId/$folderId"),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception("Failed to delete folder");
+    }
   }
 
   /// AVATARS ///
@@ -305,5 +389,18 @@ class WardrobeApi {
     }
 
     return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  static Future<Map<String, dynamic>> fetchDailyOutfits(String userId) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/outfit/daily/generate/$userId'),
+      headers: {
+        'Content-Type': 'application/json'
+      },
+    );
+
+    debugPrint(response.body);
+
+    return jsonDecode(response.body);
   }
 }

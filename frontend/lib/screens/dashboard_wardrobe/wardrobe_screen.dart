@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../services/local_storage_wardrobe.dart';
 import '../../services/wardrobe_api.dart';
-import '../../config/config.dart' as Config;
 import 'wardrobe_item_detail_screen.dart';
 import '../../services/local_auth_storage.dart';
 
@@ -50,8 +49,17 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
           allItems = fetchedItems;
         });
       }
-    } catch (_) {
-      // silently ignore network errors
+    } catch (e) {
+      debugPrint("❌ Failed to refresh wardrobe: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to refresh wardrobe'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -289,18 +297,31 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             builder: (_) => WardrobeItemDetailScreen(
               item: item,
               onDelete: () async {
-                final userId = await LocalAuthStorage.getUserId() as String;
+                try {
+                  final userId = await LocalAuthStorage.getUserId() as String;
 
-                await WardrobeApi.deleteClothingItem(
-                  userId: userId,
-                  clothingItemId: item['id'],
-                );
+                  await WardrobeApi.deleteClothingItem(
+                    userId: userId,
+                    clothingItemId: item['id'],
+                  );
 
-                setState(() {
-                  allItems.removeWhere((i) => i['id'] == item['id']);
-                });
+                  setState(() {
+                    allItems.removeWhere((i) => i['id'] == item['id']);
+                  });
 
-                await LocalWardrobeStorage.saveWardrobe(allItems);
+                  await LocalWardrobeStorage.saveWardrobe(allItems);
+                } catch (e) {
+                  debugPrint("❌ Failed to delete item: $e");
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to delete item'),
+                        duration: Duration(seconds: 2),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                }
               },
             ),
           ),

@@ -64,7 +64,6 @@ class GetClothesService:
             # Generate temporary URL for image (assuming it is in Supabase Storage bucket)
             temp_url = self.db.supabase.storage.from_(self.bucket_name).create_signed_url(item["image_url"], 7200)
             temp_url = temp_url['signedURL']
-            print("Temporary URL:", temp_url)
             result = {
                 "id": item["id"],
                 "image_url": temp_url,

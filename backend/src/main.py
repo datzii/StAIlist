@@ -1,12 +1,14 @@
+import asyncio
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from models.api import APIGenerateOutfit, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest 
+from models.api import APIGenerateOutfit, APIGoogleAuth, APIGoogleRegister, APIUpdateClothingItem, APIUserLogin, APIUserRegister, APIUserRegister, APIRecommendOutfit, APITripOutfitRequest, APICreateFolder, APIUpdateFolder, APIUpdateOutfit 
 from services.ai_services.add_clothes_service import ClassifyClothingItemService
 from services.ai_services.add_avatar_service import AddAvatarService
+from services.ai_services.daily_outfit_service import GenerateDailyOutfitService
 import uvicorn
 from services.ai_services.generate_outfit_service import GenerateOutfitService
 from services.ai_services.recommend_outfit_service import RecommendOutfitService
@@ -44,6 +46,22 @@ async def login(payload: APIUserLogin):
 async def register(payload: APIUserRegister):
     service = AuthService()
     return service.register(payload)
+
+@app.post("/auth/google/login")
+async def google_auth(payload: APIGoogleAuth):
+    """
+    Authenticate or register user with Google ID token
+    """
+    service = AuthService()
+    return service.google_auth(payload)
+
+@app.post("/auth/google/register")
+async def google_register(payload: APIGoogleRegister):
+    """
+    Complete registration for new Google users with additional info
+    """
+    service = AuthService()
+    return service.google_register(payload)
 
 @app.post("/clothes/add")
 async def classify_clothing_item(user_id: str = Form(...), image: UploadFile = File(...)):
@@ -98,7 +116,12 @@ async def generate_outfit(payload: APIGenerateOutfit):
     print("Generating outfit for user:", payload.user_id)
     print("Selected items:", payload.selected_items)
     service = GenerateOutfitService(user_id=payload.user_id)
-    data = service.generate_outfit(payload.selected_items, payload.selected_item_ids)
+    data = service.generate_outfit(
+        payload.selected_items, 
+        payload.selected_item_ids,
+        title=payload.title,
+        folder_id=payload.folder_id
+    )
     return data
 
 @app.get("/outfit/all/{user_id}")
@@ -107,11 +130,58 @@ async def get_all_outfits(user_id: str):
     outfits = service.get_all_outfits()
     return outfits
 
+@app.put("/outfit/update/{user_id}/{outfit_id}")
+async def update_outfit(user_id: str, outfit_id: str, payload: APIUpdateOutfit):
+    service = OutfitsService(user_id=user_id)
+    updated = service.update_outfit(
+        outfit_id,
+        title=payload.title,
+        folder_id=payload.folder_id,
+        is_favorite=payload.is_favorite
+    )
+    return updated
+
 @app.delete("/outfit/delete/{user_id}/{outfit_id}")
 async def delete_outfit(user_id: str, outfit_id: str):
     service = OutfitsService(user_id=user_id)
     service.delete_outfit(outfit_id)
     return {"status": "deleted"}
+
+# --- OUTFIT FOLDERS ---
+
+@app.get("/outfit/folders/{user_id}")
+async def get_all_folders(user_id: str):
+    service = OutfitsService(user_id=user_id)
+    folders = service.get_all_folders()
+    return folders
+
+@app.post("/outfit/folders/create")
+async def create_folder(payload: APICreateFolder):
+    service = OutfitsService(user_id=payload.user_id)
+    folder = service.create_folder(name=payload.name, is_favorites=payload.is_favorites)
+    return folder
+
+@app.put("/outfit/folders/update/{user_id}/{folder_id}")
+async def update_folder(user_id: str, folder_id: str, payload: APIUpdateFolder):
+    service = OutfitsService(user_id=user_id)
+    updated = service.update_folder(folder_id, name=payload.name)
+    return updated
+
+@app.delete("/outfit/folders/delete/{user_id}/{folder_id}")
+async def delete_folder(user_id: str, folder_id: str):
+    service = OutfitsService(user_id=user_id)
+    service.delete_folder(folder_id)
+    return {"status": "deleted"}
+
+@app.post("/outfit/daily/generate/{user_id}")
+async def recommend_outfit(user_id: str, background_tasks: BackgroundTasks):
+    def sync_task():
+        service = GenerateDailyOutfitService(user_id=user_id)
+        return service.generate_daily_outfits()
+
+    loop = asyncio.get_event_loop()
+    recommendations = await loop.run_in_executor(None, sync_task)
+    return recommendations
 
 @app.post("/outfit/recommend")
 async def recommend_outfit(payload: APIRecommendOutfit):

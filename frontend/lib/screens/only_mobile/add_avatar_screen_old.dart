@@ -146,7 +146,11 @@ class _AddAvatarScreenState extends State<AddAvatarScreen> {
       print("Error uploading avatar: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to upload avatar: $e")),
+          const SnackBar(
+            content: Text('Failed to upload avatar'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {

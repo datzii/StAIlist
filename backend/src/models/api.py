@@ -8,11 +8,12 @@ class APIClassifyClothingItem(BaseModel):
     image_path: str
 
 
-
 class APIGenerateOutfit(BaseModel):
     user_id: str
     selected_items: List[str]
     selected_item_ids: List[str]
+    title: Optional[str] = None
+    folder_id: Optional[str] = None
 
 class APIRecommendOutfit(BaseModel):
     user_id: str
@@ -49,3 +50,30 @@ class APIUserRegister(BaseModel):
     password: str
     display_name: str
     styles: Optional[List[str]] = []
+
+class APIGoogleAuth(BaseModel):
+    id_token: Optional[str] = None
+    access_token: Optional[str] = None
+    email: str
+    display_name: str
+
+class APIGoogleRegister(BaseModel):
+    id_token: Optional[str] = None
+    access_token: Optional[str] = None
+    email: str
+    display_name: str
+    styles: Optional[List[str]] = []
+
+# --- OUTFIT FOLDER MODELS ---
+class APICreateFolder(BaseModel):
+    user_id: str
+    name: str
+    is_favorites: bool = False
+
+class APIUpdateFolder(BaseModel):
+    name: Optional[str] = None
+
+class APIUpdateOutfit(BaseModel):
+    title: Optional[str] = None
+    folder_id: Optional[str] = None
+    is_favorite: Optional[bool] = None

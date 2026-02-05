@@ -154,6 +154,14 @@ class _PlanTripTabState extends State<PlanTripTab> {
           _errorMessage = 'Failed to generate outfits: $e';
           _isLoadingOutfits = false;
         });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to generate trip outfits'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -209,7 +217,7 @@ class _PlanTripTabState extends State<PlanTripTab> {
       context,
       MaterialPageRoute(
         builder: (_) => ProcessingScreen(
-          selectedItems: items.map((e) => e['image_url'] as String).toList(),
+          selectedItems: items.map((e) => e['internal_image_url'] as String).toList(),
           selectedItemIds: items.map((e) => e['id'] as String).toList(),
         ),
       ),
@@ -576,7 +584,7 @@ class _PlanTripTabState extends State<PlanTripTab> {
     return Container(
       width: 120,
       margin: EdgeInsets.only(right: 12, left: isFirst ? 0 : 0),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -594,28 +602,31 @@ class _PlanTripTabState extends State<PlanTripTab> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        // mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             day.dayOfWeek,
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 13,
+              fontSize: 12,
             ),
           ),
           Text(
             day.shortDate,
             style: TextStyle(
               color: Colors.white.withOpacity(0.8),
-              fontSize: 11,
+              fontSize: 10,
             ),
           ),
-          const Spacer(),
-          Text(
-            day.weatherEmoji,
-            style: const TextStyle(fontSize: 32),
+          const SizedBox(height: 6),
+          Center(
+            child: Text(
+              day.weatherEmoji,
+              style: const TextStyle(fontSize: 28),
+            ),
           ),
-          const Spacer(),
+          const SizedBox(height: 6),
           Row(
             children: [
               Text(
@@ -623,50 +634,50 @@ class _PlanTripTabState extends State<PlanTripTab> {
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontSize: 16,
                 ),
               ),
               Text(
                 ' / ${day.tempMin.round()}°',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.7),
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Row(
             children: [
               Icon(
                 Icons.thermostat,
-                size: 12,
+                size: 11,
                 color: Colors.white.withOpacity(0.8),
               ),
               Text(
                 ' ${day.feelsLike.round()}°',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.8),
-                  fontSize: 11,
+                  fontSize: 10,
                 ),
               ),
             ],
           ),
           if (day.precipProb > 20)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 3),
               child: Row(
                 children: [
                   Icon(
                     Icons.water_drop,
-                    size: 12,
+                    size: 11,
                     color: Colors.white.withOpacity(0.8),
                   ),
                   Text(
                     ' ${day.precipProb.round()}%',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.8),
-                      fontSize: 11,
+                      fontSize: 10,
                     ),
                   ),
                 ],
@@ -1096,4 +1107,3 @@ class _PlanTripTabState extends State<PlanTripTab> {
     return '${months[date.month - 1]} ${date.day}';
   }
 }
-

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import '../../services/wardrobe_api.dart';
@@ -73,7 +74,12 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
       debugPrint("Update item error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to update item")),
+          SnackBar(
+            content: const Text("Failed to update clothing item"),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red[900],
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {
@@ -97,7 +103,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                   IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+                   IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context), color: Colors.brown,),
                    const Text("Review Item", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                    const SizedBox(width: 48), // Balance
                 ],
@@ -117,11 +123,7 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
-                  child: imageUrl != null 
-                    ? Image.network(imageUrl, fit: BoxFit.contain)
-                    : (widget.localImageBytes != null 
-                        ? Image.memory(widget.localImageBytes!, fit: BoxFit.contain) 
-                        : const Icon(Icons.image_not_supported)),
+                  child: _buildPreviewImage(imageUrl),
                 ),
               ),
             ),
@@ -205,6 +207,40 @@ class _ReviewItemScreenState extends State<ReviewItemScreen> {
       ),
     );
   }
+
+  Widget _buildPreviewImage(String? imageUrl) {
+    // 1️⃣ Show local image immediately (best UX)
+    if (widget.localImageBytes != null) {
+      return Image.memory(
+        widget.localImageBytes!,
+        fit: BoxFit.contain,
+      );
+    }
+
+    // 2️⃣ Cached network image
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      return CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.contain,
+        placeholder: (context, url) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        errorWidget: (context, url, error) => const Icon(
+          Icons.broken_image,
+          size: 48,
+          color: Colors.grey,
+        ),
+      );
+    }
+
+    // 3️⃣ Absolute fallback
+    return const Icon(
+      Icons.image_not_supported,
+      size: 48,
+      color: Colors.grey,
+    );
+  }
+
 
   Widget _buildDropdown({
     required String label,
