@@ -272,47 +272,45 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    Navigator.of(dialogContext).pop();
-                    try{                    
-                      final userId = await LocalAuthStorage.getUserId() as String;
-                      final title = _titleController.text.trim();
-                      
-                      if (title.isNotEmpty) {
-                        _outfit!['title'] = title;
-                      }
-                      if (tempFolderId != null) {
-                        _outfit!['folder_id'] = tempFolderId;
-                      }
+                    final userId = await LocalAuthStorage.getUserId() as String;
+                    final title = _titleController.text.trim();
+                    
+                    // Update local outfit object FIRST
+                    if (title.isNotEmpty) {
+                      _outfit!['title'] = title;
+                    }
+                    if (tempFolderId != null) {
+                      _outfit!['folder_id'] = tempFolderId;
+                    }
 
-                      Navigator.of(dialogContext).pop();
-                      
-                      if (title.isNotEmpty || tempFolderId != null) {
-                        await WardrobeApi.updateOutfit(
+                    // Close dialog
+                    Navigator.of(dialogContext).pop();
+
+                    // Make API call after dialog is closed
+                    if (title.isNotEmpty || tempFolderId != null) {
+                      try {
+                        WardrobeApi.updateOutfit(
                           userId: userId,
                           outfitId: _outfit!['id'].toString(),
                           title: title.isNotEmpty ? title : null,
                           folderId: tempFolderId,
                         );
-                      }
-
-                      if (!mounted) return;
-
-                      Navigator.of(context).pop({
-                        ..._outfit!,
-                        'accepted': true,
-                      });
-                    } catch (e) {
-                      debugPrint("❌ Failed to update outfit: $e");
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Failed to save outfit'),
-                            duration: Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                      } catch (e) {
+                        debugPrint("❌ Failed to update outfit: $e");
                       }
                     }
+
+                    // Use the PARENT context (from the screen, not dialog)
+                    // and check if still mounted
+                    if (!mounted) return;
+                    
+                    // Pop the processing screen and return the result
+                    Navigator.of(context).pop({
+                      ..._outfit!,
+                      'accepted': true,
+                      'title': title.isNotEmpty ? title : null,
+                      'folder_id': tempFolderId,
+                    });
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Config.AppColors.primaryLime,
