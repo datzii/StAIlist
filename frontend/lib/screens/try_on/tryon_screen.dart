@@ -1753,155 +1753,163 @@ class _TryOnScreenState extends State<TryOnScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surfaceDark,
+      isScrollControlled: true,  // ✅ Allow sheet to size dynamically
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (bottomSheetContext) {
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.7,  // ✅ Limit max height to 70% of screen
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SingleChildScrollView(  // ✅ Make scrollable
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.drive_file_move, color: AppColors.primaryLime, size: 20),
-                          const SizedBox(width: 8),
-                          const Text(
-                            "Move to folder",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                          Row(
+                            children: [
+                              const Icon(Icons.drive_file_move, color: AppColors.primaryLime, size: 20),
+                              const SizedBox(width: 8),
+                              const Text(
+                                "Move to folder",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            outfitTitle,
+                            style: TextStyle(color: Colors.grey[400], fontSize: 12),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        outfitTitle,
-                        style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white),
+                        onPressed: () => Navigator.pop(bottomSheetContext),
                       ),
                     ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: () => Navigator.pop(bottomSheetContext),
+                  
+                  // Current folder indicator
+                  if (currentFolderName != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLime.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        "Currently in: $currentFolderName",
+                        style: const TextStyle(
+                          color: AppColors.primaryLime,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                  
+                  const SizedBox(height: 16),
+                  
+                  // No folder option
+                  ListTile(
+                    leading: const Icon(Icons.folder_off, color: Colors.grey),
+                    title: const Text(
+                      "No folder (Uncategorized)",
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    trailing: outfit['folder_id'] == null
+                        ? const Icon(Icons.check_circle, color: AppColors.primaryLime)
+                        : const Icon(Icons.arrow_forward_ios, color: Colors.white24, size: 16),
+                    tileColor: outfit['folder_id'] == null 
+                        ? AppColors.primaryLime.withOpacity(0.1) 
+                        : null,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    onTap: outfit['folder_id'] == null ? null : () async {
+                      Navigator.pop(bottomSheetContext);
+                      await _moveOutfitToFolder(outfit, null);
+                      onMoved?.call();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Moved "$outfitTitle" to Uncategorized'),
+                            backgroundColor: AppColors.surfaceDark,
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  
+                  // User folders
+                  ..._folders.map((folder) {
+                    final isSelected = outfit['folder_id'] == folder['id'];
+                    return ListTile(
+                      leading: Icon(
+                        folder['is_favorites'] == true ? Icons.star : Icons.folder,
+                        color: isSelected ? Colors.amber : AppColors.primaryLime,
+                      ),
+                      title: Text(
+                        folder['name'],
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(Icons.check_circle, color: AppColors.primaryLime)
+                          : const Icon(Icons.arrow_forward_ios, color: Colors.white24, size: 16),
+                      tileColor: isSelected ? AppColors.primaryLime.withOpacity(0.1) : null,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      onTap: isSelected ? null : () async {
+                        Navigator.pop(bottomSheetContext);
+                        await _moveOutfitToFolder(outfit, folder['id']);
+                        onMoved?.call();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Moved "$outfitTitle" to ${folder['name']}'),
+                              backgroundColor: AppColors.surfaceDark,
+                            ),
+                          );
+                        }
+                      },
+                    );
+                  }).toList(),
+                  
+                  const SizedBox(height: 8),
+                  const Divider(color: Colors.white12),
+                  
+                  // Create new folder
+                  ListTile(
+                    leading: const Icon(Icons.create_new_folder, color: AppColors.primaryLime),
+                    title: const Text(
+                      "Create new folder",
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    trailing: const Icon(Icons.add, color: AppColors.primaryLime),
+                    onTap: () {
+                      Navigator.pop(bottomSheetContext);
+                      _showCreateFolderDialog();
+                    },
                   ),
                 ],
               ),
-              
-              // Current folder indicator
-              if (currentFolderName != null) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLime.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    "Currently in: $currentFolderName",
-                    style: const TextStyle(
-                      color: AppColors.primaryLime,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-              
-              const SizedBox(height: 16),
-              
-              // No folder option
-              ListTile(
-                leading: const Icon(Icons.folder_off, color: Colors.grey),
-                title: const Text(
-                  "No folder (Uncategorized)",
-                  style: TextStyle(color: Colors.white),
-                ),
-                trailing: outfit['folder_id'] == null
-                    ? const Icon(Icons.check_circle, color: AppColors.primaryLime)
-                    : const Icon(Icons.arrow_forward_ios, color: Colors.white24, size: 16),
-                tileColor: outfit['folder_id'] == null 
-                    ? AppColors.primaryLime.withOpacity(0.1) 
-                    : null,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                onTap: outfit['folder_id'] == null ? null : () async {
-                  Navigator.pop(bottomSheetContext);
-                  await _moveOutfitToFolder(outfit, null);
-                  onMoved?.call();
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Moved "$outfitTitle" to Uncategorized'),
-                        backgroundColor: AppColors.surfaceDark,
-                      ),
-                    );
-                  }
-                },
-              ),
-              
-              // User folders
-              ..._folders.map((folder) {
-                final isSelected = outfit['folder_id'] == folder['id'];
-                return ListTile(
-                  leading: Icon(
-                    folder['is_favorites'] == true ? Icons.star : Icons.folder,
-                    color: isSelected ? Colors.amber : AppColors.primaryLime,
-                  ),
-                  title: Text(
-                    folder['name'],
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? const Icon(Icons.check_circle, color: AppColors.primaryLime)
-                      : const Icon(Icons.arrow_forward_ios, color: Colors.white24, size: 16),
-                  tileColor: isSelected ? AppColors.primaryLime.withOpacity(0.1) : null,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  onTap: isSelected ? null : () async {
-                    Navigator.pop(bottomSheetContext);
-                    await _moveOutfitToFolder(outfit, folder['id']);
-                    onMoved?.call();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Moved "$outfitTitle" to ${folder['name']}'),
-                          backgroundColor: AppColors.surfaceDark,
-                        ),
-                      );
-                    }
-                  },
-                );
-              }).toList(),
-              
-              const SizedBox(height: 8),
-              const Divider(color: Colors.white12),
-              
-              // Create new folder
-              ListTile(
-                leading: const Icon(Icons.create_new_folder, color: AppColors.primaryLime),
-                title: const Text(
-                  "Create new folder",
-                  style: TextStyle(color: Colors.white),
-                ),
-                trailing: const Icon(Icons.add, color: AppColors.primaryLime),
-                onTap: () {
-                  Navigator.pop(bottomSheetContext);
-                  _showCreateFolderDialog();
-                },
-              ),
-            ],
+            ),
           ),
         );
       },
