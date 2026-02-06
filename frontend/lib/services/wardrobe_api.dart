@@ -8,7 +8,7 @@ import 'package:http_parser/http_parser.dart';
 import '../config/config.dart' as config;
 
 class WardrobeApi {
-  static const String baseUrl = config.baseUrl;
+  static final String baseUrl = config.baseUrl;
 
   /// CLOTHING ITEMS ///
   static Future<List<Map<String, dynamic>>> fetchWardrobe(String userId) async {

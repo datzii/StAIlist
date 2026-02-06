@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-const baseUrl = 'http://localhost:8000';
+final String baseUrl = dotenv.env['BASE_URL']!;
 
 // --- CONFIGURATION OF THEME & COLORS ---
 class AppColors {

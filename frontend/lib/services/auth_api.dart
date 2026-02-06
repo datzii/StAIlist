@@ -4,7 +4,7 @@ import '../config/config.dart' as config;
 import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthApi {
-  static const String baseUrl = config.baseUrl;
+  static final String baseUrl = config.baseUrl;
 
   // Configure Google Sign-In
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
