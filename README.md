@@ -1,12 +1,12 @@
-# AI-Wardrobe
+# StAIlist
 
-[![Gemini 3 Hackathon](https://img.shields.io/badge/Gemini%203-Hackathon-blue)](https://ai.google.dev/competition/gemini3)
+[![Gemini 3 Hackathon](https://img.shields.io/badge/Gemini%203-Hackathon-blue)](https://gemini3.devpost.com/?_gl=1*3ed2nw*_gcl_au*NTMxMjM1NTM1LjE3NzAzNjk2Njk.*_ga*OTg0ODg4MjIzLjE3Njc0MzI5NDc.)
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.128.0-green.svg)](https://fastapi.tiangolo.com/)
 [![Flutter](https://img.shields.io/badge/Flutter-3.10+-blue.svg)](https://flutter.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-2.27.0-orange.svg)](https://supabase.com/)
 
-An AI-powered virtual wardrobe application that uses Google's Gemini 3 to classify clothing items from images, manage your digital closet, and generate personalized outfit recommendations. Built for the Gemini 3 Hackathon, this app allows users to upload photos of their clothes, get AI-powered categorization, create outfits, and receive daily/trip-based suggestions.
+A virtual wardrobe application that uses an AI-Agent powered by Google's Gemini 3 to classify clothing items from images, manage your digital closet, and generate personalized outfit recommendations. Built for the Gemini 3 Hackathon, this app allows users to upload photos of their clothes, get AI-powered categorization, create outfits, and receive daily/trip-based suggestions.
 
 ## ✨ Features
 
@@ -92,9 +92,8 @@ Supabase (Postgres Database + Auth + Storage)
 - **Path Provider** - File system access
 
 ### AI Models & Services
-- **Gemini 3 (gemini-1.5-flash)** - Primary AI model for image analysis and generation
-- **Image Generation Model** - For outfit try-on and avatar processing
-- **Reasoning Model** - For structured data extraction and recommendations
+- **Gemini 3 (gemini-3-pro-preview)** - Primary AI model for image analysis, classification and recommendation
+- **Gemini 3 (gemini-3-pro-image-preview)** - Primary AI model for image generation
 
 ## 📊 Data Models
 
@@ -185,7 +184,6 @@ Supabase (Postgres Database + Auth + Storage)
    ```env
    GOOGLE_API_KEY=your-google-api-key
    SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_ANON_KEY=your-anon-key
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
    ```
 
@@ -334,7 +332,7 @@ For detailed API documentation, run the backend and visit `http://localhost:8000
 ## 🗂️ Project Structure
 
 ```
-AI-Wardrobe/
+StAIlist/
 ├── backend/
 │   └── src/
 │       ├── main.py                 # FastAPI application entrypoint
