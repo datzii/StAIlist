@@ -267,7 +267,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         stops: [0.0, 0.6, 1.0],
                       ).createShader(bounds),
                       child: const Text(
-                        "AI-Wardrobe",
+                        "StAIlist",
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 42,
