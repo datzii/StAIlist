@@ -538,7 +538,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
               const SizedBox(height: 30),
               _buildTryOnButton(jackets, tops, bottoms, dresses, shoes, accessories),
               const SizedBox(height: 10),
-              Center(child: Text("✨ Generated with AI Stylist", style: TextStyle(fontSize: 10, color: Colors.grey[600]))),
+              Center(child: Text("✨ Generated with Gemini 3", style: TextStyle(fontSize: 10, color: Colors.grey[600]))),
               const SizedBox(height: 40),
               _buildSavedSection(),
               const SizedBox(height: 40),

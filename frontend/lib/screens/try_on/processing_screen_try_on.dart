@@ -615,7 +615,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
               
               // AI attribution
               Text(
-                "✨ Generated with AI Stylist",
+                "✨ Generated with Gemini 3",
                 style: TextStyle(
                   fontSize: 11,
                   color: Colors.grey[600],
