@@ -19,7 +19,7 @@ from services.get_clothes_service import GetClothesService
 from services.get_outfits_service import OutfitsService
 
 app = FastAPI(
-    title="AI-Wardrobe backend API",
+    title="StAIlist backend API",
     version="1.0.0"
 )
 
