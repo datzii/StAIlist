@@ -149,7 +149,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "The Wardrobe",
+                "My Wardrobe",
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -176,33 +176,19 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
     return Container(
       height: 60,
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
+      child: ListView(
+        scrollDirection: Axis.horizontal,
         children: [
-          Text(
-            "ORGANIZE:",
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: Colors.brown.shade700,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                _filterButton("Type", Icons.checkroom),
-                const SizedBox(width: 10),
-                _filterButton("Color", Icons.palette),
-                const SizedBox(width: 10),
-                _filterButton("Season", Icons.wb_sunny),
-              ],
-            ),
-          ),
+          _filterButton("Type", Icons.checkroom),
+          const SizedBox(width: 10),
+          _filterButton("Color", Icons.palette),
+          const SizedBox(width: 10),
+          _filterButton("Season", Icons.wb_sunny),
         ],
       ),
     );
   }
+
 
   Widget _filterButton(String label, IconData icon) {
     final bool selected = _selectedFilter == label;
