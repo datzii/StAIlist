@@ -10,8 +10,33 @@
 
 StAIlist is an intelligent virtual wardrobe application that uses an AI Agent powered by Google's Gemini 3 AI that acts as your personal styling assistant. Upload photos of your clothes, and let AI classify them, create outfits, and generate personalized recommendations for daily wear and trips. Built for the Gemini 3 Hackathon.
 
-Try it yourself at:
-[https://stailist.firebaseapp.com](https://stailist.firebaseapp.com)
+---
+
+## ✨ Try It Out
+
+The **StAIlist** application is live and ready to use at
+👉 **[https://stailist.firebaseapp.com](https://stailist.firebaseapp.com)**
+
+### ⚠️ Heads-Up (Cold Start Notice)
+
+The backend is hosted on Render’s free tier, which means it may occasionally go to sleep. If that happens, the first request can trigger a **cold start** lasting roughly **30–60 seconds**. During this time, you might notice a delay—especially when logging in.
+
+**Pro tip:**
+To wake up the backend ahead of time, visit the API directly at
+👉 **[https://ai-wardrobe-4yoo.onrender.com/](https://ai-wardrobe-4yoo.onrender.com/)**
+
+Once you see a response like:
+
+```json
+{
+  "status": "up",
+  "took_ms": "1ms"
+}
+```
+
+…the service is awake, and the application should run smoothly from there 🚀
+
+---
 
 ## ✨ Features
 
@@ -122,6 +147,8 @@ Gemini 3 API (Image Analysis & Generation)
 Supabase (PostgreSQL + Authentication + Cloud Storage)
 ```
 
+![](./docs/Architecture.png)
+
 ## 🛠️ Tech Stack
 
 ### Backend
@@ -149,61 +176,18 @@ Supabase (PostgreSQL + Authentication + Cloud Storage)
   - LangChain Agent Framework - For orchestrating multi-step AI tasks
 - **Image Processing**: Background removal, unfolding, standardization
 
-## 📊 Data Models
+## 📊 Database Architecture
 
-### Clothing Item
-```python
-{
-  "id": "UUID",
-  "user_id": "UUID", 
-  "type": "shirt|t-shirt|pants|jeans|jacket|...",
-  "color": "white|black|gray|red|blue|green|...",
-  "material": "cotton|wool|polyester|leather|...",
-  "season": "summer|winter|spring|autumn|all_season",
-  "ai_attributes": {
-    "style": "casual|formal|sporty|bohemian|minimalist",
-    "fit": "slim|regular|oversized|loose",
-    "formality": "low|medium|high",
-    "pattern": "solid|striped|polka_dot|floral",
-    "confidence_score": 0.95
-  },
-  "image_url": "supabase_storage_path"
-}
-```
+![Database Schema](docs/database_schema.png)
 
-### Outfit
-```python
-{
-  "id": "UUID",
-  "user_id": "UUID",
-  "title": "Casual Friday Look",
-  "occasion": "casual|formal|business|party|...",
-  "weather_context": "sunny|rainy|snowy|windy|cold|hot|mild",
-  "image_url": "generated_outfit_image_path",
-  "folder_id": "UUID|null",
-  "is_favorite": false,
-  "clothing_items": ["item_id_1", "item_id_2", "item_id_3"],
-  "created_at": "2024-01-01T00:00:00Z"
-}
-```
+Our database schema is designed for scalability and security:
+- [📖 Complete Database Documentation](docs/DATABASE_SCHEMA.md)
+- [📋 SQL Schema](docs/schema.sql)
 
-### Daily Recommendation
-```python
-{
-  "status": "completed|computing|failed",
-  "recommendations": [{
-    "title": "Sunny Day Vibes",
-    "description": "Perfect for warm weather with light breeze",
-    "items": [...]
-  }],
-  "weather": {
-    "city": "Barcelona",
-    "temp": 22,
-    "condition": "sunny",
-    "description": "Clear skies, pleasant spring day"
-  }
-}
-```
+**Quick Stats:**
+- 7 core tables with Row-Level Security
+- JSONB for flexible AI metadata
+- Optimized indexes for fast queries
 
 ## 🚀 Quick Start
 
@@ -309,6 +293,8 @@ Supabase (PostgreSQL + Authentication + Cloud Storage)
 - **POST** `/outfit/trip` - Plan outfits for multi-day trips
 
 **Interactive Docs**: Run backend and visit `http://localhost:8000/docs`
+
+
 
 ## 🤖 AI Agent Architecture
 
