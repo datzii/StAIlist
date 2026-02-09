@@ -437,7 +437,7 @@ StAIlist/
 1. **Backend** is deployed on [Render](https://ai-wardrobe-4yoo.onrender.com). The service may enter a sleep mode during periods of inactivity, which can cause a cold start of 30–60 seconds when accessed again.
 
 ### Frontend Deployment
-2. **Frontend** is deployed on [Firebase](https://gen-lang-client-0600885176.firebaseapp.com) as a web application for easy testing. Note that direct image uploads from the camera are only available when using the mobile version of the app.
+2. **Frontend** is deployed on [Firebase](https://stailist.firebaseapp.com/) as a web application for easy testing. Note that direct image uploads from the camera are only available when using the mobile version of the app.
 
 
 ## 🔐 Security
