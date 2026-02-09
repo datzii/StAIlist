@@ -43,7 +43,7 @@ Once you see a response like:
 ### 🤖 AI-Powered Styling Assistant
 StAIlist uses an AI Agent powered by Gemini 3 to function as your personal stylist:
 
-#### Automatic Clothing Recognition
+#### Automatic Clothing Recognition Using Gemini 3
 - **AI Image Analysis**: Analyzes clothing photos and extracts structured attributes:
   - Type (shirt, pants, dress, jacket, shoes, etc.)
   - Color (16 predefined colors)
@@ -51,30 +51,30 @@ StAIlist uses an AI Agent powered by Gemini 3 to function as your personal styli
   - Season (summer, winter, spring, autumn, all-season)
   - AI Attributes: style, fit, formality, pattern, confidence score
 
-#### Smart Image Processing
+#### Smart Image Processing Using Gemini 3
 - Background removal and cleanup
 - Digital unfolding of wrinkled garments
 - Standardization to professional 768x1024 canvas
 - Preservation of original colors, textures, and details
 
-### 👤 Avatar & Virtual Try-On
+### 👤 Avatar & Virtual Try-On Using Gemini 3
 - **AI Avatar Processing**: Upload your photo with automatic background removal
 - **Virtual Try-On**: See yourself wearing outfits before buying or wearing them
 - **Realistic Visualization**: Uses AI image generation for authentic outfit previews
 
-### 👗 Intelligent Outfit Creation
+### 👗 Intelligent Outfit Creation Using Gemini 3
 - **Custom Outfit Generation**: Select items from your wardrobe and generate complete looks
 - **AI-Powered Try-On**: Creates realistic photos of you wearing selected clothes
 - **Smart Categorization**: Automatically classifies outfits by occasion and weather context
 - **Occasion Types**: Casual, formal, business, party, workout, beach, travel, date, wedding, and more
 
-### 📅 Daily Styling Assistant
+### 📅 Daily Styling Assistant Using Gemini 3
 - **Outfit of the Day**: Get AI-generated daily outfit recommendations
 - **Weather-Aware**: Adapts suggestions based on current weather conditions
 - **Smart Reasoning**: Explains why each outfit is perfect for the day
 - **Intelligent Caching**: Stores recommendations to avoid repeated generation
 
-### ✈️ Smart Trip Planner
+### ✈️ Smart Trip Planner Using Gemini 3
 - **Multi-Day Outfit Planning**: Get outfit recommendations for each day of your trip
 - **Weather Integration**: Considers daily forecasts for your destination
 - **Occasion-Aware**: Adapts styling based on trip purpose
