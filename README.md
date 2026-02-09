@@ -55,6 +55,48 @@ StAIlist uses an AI Agent powered by Gemini 3 to function as your personal styli
 - **Occasion-Aware**: Adapts styling based on trip purpose
 - **Smart Packing**: Provides variety while optimizing item reuse across days
 
+### ♻️ Circular Economy & Sustainability
+
+#### 👕 Unused Clothes Insights (Mocked Feature)
+- **Wear Frequency Analysis**: Detects garments you rarely or never wear based on outfit history
+- **Second Life Suggestions**: Highlights clothes that could be sold, donated, or shared
+- **Sustainability-Oriented UX**: Visual cues that help users identify unused items at a glance
+- **Circular Economy Focus**: Encourages extending the life of garments instead of buying new ones
+
+This feature helps reduce textile waste and promotes conscious fashion by turning unused clothes into value.
+
+### 🌱 Social & Shared Wardrobe
+
+#### 👥 Social Tab (Mocked Feature)
+- **Friends’ Wardrobes**: Explore clothes shared by your friends on StAIlist
+- **Virtual Try-On with Friends’ Clothes**: Try outfits from your friends using the AI avatar system
+- **Borrow Instead of Buy**: Ask friends for garments that fit your needs for specific occasions
+
+#### 🌍 Shared & Sustainable Fashion
+- **Bigger Wardrobe, Fewer Purchases**: Multiply outfit options without owning more clothes
+- **Community-Driven Sustainability**: Promotes sharing and reuse over constant consumption
+- **Social Fashion Experience**: Turns fashion into a collaborative and sustainable activity
+
+This feature positions StAIlist as a social sustainability platform, not just a styling app.
+
+### 🛍️ Smart Shopping Assistant (Mocked Feature)
+
+#### 🤖 AI-Powered Clothing Recommendations
+- **Vendor-Aware Suggestions**: Recommends garments from external brands that fit your wardrobe
+- **Style Consistency**: Matches your colors, formality level, fit, and personal style
+- **Need-Based Buying**: Focuses on items that truly complement what you already own
+
+#### 👗 Virtual Try-On Before Buying
+- **Outfit Compatibility Check**: Try recommended items together with your existing clothes
+- **AI Try-On Visualization**: See how new garments look on your avatar before purchasing
+- **Smarter Decisions**: Reduces impulse buying and improves purchase confidence
+
+#### 📦 Reduced Returns & Waste
+- **Better Purchase Accuracy**: Helps avoid wrong style or fit choices
+- **Lower Return Rates**: Fewer returns mean less packaging, transport, and CO₂ emissions
+
+This feature enables more sustainable shopping while improving the online buying experience.
+
 ### 📁 Wardrobe Organization
 - **Digital Closet**: Store and manage unlimited clothing items with AI-extracted metadata
 - **Smart Folders**: Organize outfits into custom collections
