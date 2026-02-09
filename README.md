@@ -138,9 +138,9 @@ This feature enables more sustainable shopping while improving the online buying
 ## 🏗️ Architecture
 
 ```
-StAIlist Mobile App (Flutter)
-   ↓ HTTP Requests
-FastAPI Backend (Cloud Run)
+StAIlist App (Flutter)
+   ↓ HTTPS Requests
+FastAPI Backend (Python)
    ↓ AI Agent Processing
 Gemini 3 API (Image Analysis & Generation)
    ↓ Data & Storage
