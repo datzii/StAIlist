@@ -453,7 +453,6 @@ StAIlist/
 ### Frontend Deployment
 2. **Frontend** is deployed on [Firebase](https://gen-lang-client-0600885176.firebaseapp.com) as a web application for easy testing. Note that direct image uploads from the camera are only available when using the mobile version of the app.
 
-See [docs/deployment steps.md](docs/deployment%20steps.md) for detailed instructions.
 
 ## 🔐 Security
 - Secrets as environment variables
