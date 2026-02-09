@@ -484,5 +484,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For issues, questions, or feedback, please open a GitHub issue or contact the development team.
 
 ---
+Copyright © 2026 <Oriol Datzira Llimargas> and <Lluc Furriols Llimargas>
 
 **StAIlist: Your AI-Powered Personal Stylist** 👔✨
