@@ -185,7 +185,7 @@ Our database schema is designed for scalability and security:
 - [📋 SQL Schema](docs/schema.sql)
 
 **Quick Stats:**
-- 7 core tables with Row-Level Security
+- 5 core tables with Row-Level Security
 - JSONB for flexible AI metadata
 - Optimized indexes for fast queries
 
